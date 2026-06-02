@@ -1,0 +1,288 @@
+runSynchronization();
+
+operation runSynchronization() {
+	for (p in review!StructuredReviewPrompt.all) {
+		p.synchronizePromptText();
+	}
+}
+
+operation Sequence formatAsPhrase() : String {
+	if (self.isEmpty()) {
+		return "";
+	}
+
+	if (self.size() = 1) {
+		return self.first();
+	}
+
+	if (self.size() = 2) {
+		return self.first() + " and " + self.at(1);
+	}
+
+	var phrase = "";
+	var index = 0;
+
+	for (item in self) {
+		if (index < self.size() - 1) {
+			if (index = 0) {
+				phrase = item;
+			}
+			else {
+				phrase = phrase + ", " + item;
+			}
+		}
+		index = index + 1;
+	}
+
+	return phrase + ", and " + self.last();
+}
+
+operation review!StructuredReviewPrompt buildPromptIntent() : String {
+	var t = self.task;
+	var inst = self.focusInstance;
+	var exp = inst.explanationRecord;
+	var selectionKind = inst.selectionKind.name;
+	var taskRef = "under the " + t.taskName + " task";
+	var evidenceSources = Sequence { "the local explanation evidence" };
+
+	if (not self.globalContext.isUndefined()) {
+		evidenceSources.add("the available global interpretive context");
+	}
+	if (self.constraints.size() > 0) {
+		evidenceSources.add("the applicable feature constraints");
+	}
+	if (not self.supportedDecision.isUndefined()) {
+		evidenceSources.add("the supported revision context");
+	}
+
+	var evidencePhrase = "using " + evidenceSources.formatAsPhrase();
+	var isClassification = t.taskType.name = "Classification";
+	var isRegression = t.taskType.name = "Regression";
+	var predictionMatches = exp.prediction = exp.groundTruth;
+	var isUnexpected = selectionKind = "UnexpectedOrSuboptimal";
+	var isErrorCase = selectionKind = "ErrorCase";
+	var isAnomalous = selectionKind = "AnomalousCase";
+	var isShift = selectionKind = "DistributionShift";
+
+	if (isClassification and predictionMatches and selectionKind = "TypicalCase") {
+		return "Review this representative correct " + exp.prediction + " case " + taskRef + ", " + evidencePhrase + " to explain why apparently correct behavior should still be interpreted in light of the current review constraints.";
+	}
+	if (isClassification and ((not predictionMatches) or isUnexpected or isErrorCase)) {
+		return "Review this error case predicted as " + exp.prediction + " " + taskRef + ", " + evidencePhrase + " to explain why the instance may have been confused with the other class or why the observed evidence supports a problematic classification.";
+	}
+	if (isClassification) {
+		return "Review this selected classification case " + taskRef + ", " + evidencePhrase + " to explain the represented review situation in a grounded and instance-specific way.";
+	}
+	if (isRegression and ((not predictionMatches) or isUnexpected or isErrorCase or isAnomalous or isShift)) {
+		return "Review this discrepancy-oriented regression case " + taskRef + ", " + evidencePhrase + " to explain why the predicted value may diverge from the reference value in the current review context.";
+	}
+	if (isRegression) {
+		return "Review this aligned regression case " + taskRef + ", " + evidencePhrase + " to explain why the available evidence supports the predicted value in the current review context.";
+	}
+	return "Review this selected instance " + taskRef + ", " + evidencePhrase + " to produce one grounded explanation from the represented review state.";
+}
+
+operation review!StructuredReviewPrompt buildPromptText() : String {
+	var p = self;
+	var t = p.task;
+	var ds = p.datasetContext;
+	var inst = p.focusInstance;
+	var exp = inst.explanationRecord;
+	var g = p.globalContext;
+	var dec = p.supportedDecision;
+
+	var isClassification = t.taskType.name = "Classification";
+	var isRegression = t.taskType.name = "Regression";
+	var predictionMatches = exp.prediction = exp.groundTruth;
+	var selectionKind = inst.selectionKind.name;
+	var isUnexpected = selectionKind = "UnexpectedOrSuboptimal";
+	var isErrorCase = selectionKind = "ErrorCase";
+	var isAnomalous = selectionKind = "AnomalousCase";
+	var isShift = selectionKind = "DistributionShift";
+
+	var classificationErrorMode = isClassification and ((not predictionMatches) or isUnexpected or isErrorCase);
+	var classificationStandardMode = isClassification and not classificationErrorMode;
+	var regressionDiscrepancyMode = isRegression and ((not predictionMatches) or isUnexpected or isErrorCase or isAnomalous or isShift);
+	var regressionAlignedMode = isRegression and not regressionDiscrepancyMode;
+
+	var modeLabel = "instance_review";
+	if (classificationStandardMode) {
+		modeLabel = "classification_standard";
+	}
+	else if (classificationErrorMode) {
+		modeLabel = "classification_error_analysis";
+	}
+	else if (regressionAlignedMode) {
+		modeLabel = "regression_aligned";
+	}
+	else if (regressionDiscrepancyMode) {
+		modeLabel = "regression_discrepancy_analysis";
+	}
+
+	var text = "";
+	text = text + "You are assisting a collaborative review of a predictive model." + "\n\n";
+	text = text + "PROMPT INTENT" + "\n";
+	text = text + p.buildPromptIntent() + "\n\n";
+	text = text + "Your task is to produce one grounded explanation for a selected instance under review." + "\n";
+	text = text + "The explanation must rely only on the structured review information provided below." + "\n";
+	text = text + "Do not introduce external facts, hidden variables, unstated domain assumptions, or speculative causes." + "\n";
+	text = text + "Treat the explanation as conditional on the available evidence rather than as a full account of the model's internal reasoning." + "\n\n";
+	text = text + "EXPLANATION MODE" + "\n";
+	text = text + "- Mode: " + modeLabel + "\n";
+	if (classificationStandardMode) {
+		text = text + "- Use a supportive explanatory mode for a classification case whose prediction is not currently under error-focused review." + "\n\n";
+	}
+	else if (classificationErrorMode) {
+		text = text + "- Use an error-analysis mode for a classification case. Focus on why the instance may have been confused with the other class or why the observed evidence supports a problematic classification." + "\n\n";
+	}
+	else if (regressionAlignedMode) {
+		text = text + "- Use an aligned regression mode. Focus on the main factors supporting the predicted value and whether they remain coherent with the review context." + "\n\n";
+	}
+	else if (regressionDiscrepancyMode) {
+		text = text + "- Use a discrepancy-analysis mode for a regression case. Focus on why the predicted value may diverge from the reference value and which observed signals appear to drive that deviation." + "\n\n";
+	}
+	else {
+		text = text + "- Use a grounded instance-review mode based on the evidence below." + "\n\n";
+	}
+
+	text = text + "TASK CONTEXT" + "\n";
+	text = text + "- Task name: " + t.taskName + "\n";
+	text = text + "- Task type: " + t.taskType.name + "\n";
+	text = text + "- Target name: " + t.targetName + "\n";
+	text = text + "- Goal: " + t.goal.statement + "\n";
+	text = text + "- Output kind: " + t.outputSpecification.kind.name;
+	if (not t.outputSpecification.description.isUndefined()) {
+		text = text + " (" + t.outputSpecification.description + ")";
+	}
+	text = text + "\n";
+	text = text + "- Scope: " + t.taskScope.scopeStatement + "\n";
+	if (not t.taskScope.feasibilityNote.isUndefined()) {
+		text = text + "- Feasibility note: " + t.taskScope.feasibilityNote + "\n";
+	}
+	text = text + "\n";
+
+	text = text + "EVALUATION CRITERIA" + "\n";
+	for (c in p.criteria) {
+		text = text + "- " + c.name + " (" + c.kind.name + ")";
+		if (not c.threshold.isUndefined()) {
+			text = text + ", threshold: " + c.threshold;
+		}
+		text = text + ", priority: " + c.priority.toString();
+		if (not c.rationale.isUndefined()) {
+			text = text + ", rationale: " + c.rationale;
+		}
+		text = text + "\n";
+	}
+	text = text + "\n";
+
+	if (not ds.isUndefined()) {
+		text = text + "DATASET CONTEXT" + "\n";
+		text = text + "- Dataset artifact: " + ds.name;
+		if (not ds.version.isUndefined()) {
+			text = text + " (version " + ds.version + ")";
+		}
+		text = text + "\n";
+		for (tc in ds.targetClasses) {
+			text = text + "- Target class: " + tc.name + ": " + tc.meaning + "\n";
+		}
+		text = text + "\n";
+	}
+
+	if (p.constraints.size() > 0) {
+		text = text + "RELEVANT FEATURE CONSTRAINTS" + "\n";
+		for (fc in p.constraints) {
+			text = text + "- " + fc.kind.name + ": " + fc.statement + " (severity: " + fc.severity.name + ")" + "\n";
+		}
+		text = text + "\n";
+	}
+
+	if (not g.isUndefined()) {
+		text = text + "GLOBAL INTERPRETIVE CONTEXT" + "\n";
+		if (not g.technique.isUndefined()) {
+			text = text + "- Technique: " + g.technique.name + "\n";
+		}
+		if (not g.featureInfluenceSummary.isUndefined()) {
+			text = text + "- Feature influence summary: " + g.featureInfluenceSummary + "\n";
+		}
+		if (not g.predictionTendencySummary.isUndefined()) {
+			text = text + "- Prediction tendency summary: " + g.predictionTendencySummary + "\n";
+		}
+		if (not g.notes.isUndefined()) {
+			text = text + "- Notes: " + g.notes + "\n";
+		}
+		text = text + "\n";
+	}
+
+	text = text + "FOCUS INSTANCE" + "\n";
+	text = text + "- Instance id: " + inst.instanceId + "\n";
+	text = text + "- Selection kind: " + inst.selectionKind.name + "\n";
+	if (not inst.selectionNotes.isUndefined()) {
+		text = text + "- Selection notes: " + inst.selectionNotes + "\n";
+	}
+	if (not exp.technique.isUndefined()) {
+		text = text + "- Explanation technique: " + exp.technique.name + "\n";
+	}
+	text = text + "- Model prediction: " + exp.prediction + "\n";
+	text = text + "- Ground truth / reference value: " + exp.groundTruth + "\n";
+	text = text + "- Feature values: " + exp.featureValues + "\n";
+	text = text + "- Local explanation: " + exp.localExplanation + "\n\n";
+
+	if (not dec.isUndefined()) {
+		text = text + "SUPPORTED DECISION CONTEXT" + "\n";
+		text = text + "- Revision kind: " + dec.kind.name + "\n";
+		text = text + "- Rationale: " + dec.rationale + "\n";
+		text = text + "- Requires dataset update: " + dec.requiresDatasetUpdate.toString() + "\n";
+		text = text + "- Requires retraining: " + dec.requiresRetraining.toString() + "\n\n";
+	}
+
+	text = text + "INSTRUCTIONS FOR THE GENERATED EXPLANATION" + "\n";
+	text = text + "1. Write one concise, cohesive explanation for this selected instance." + "\n";
+	text = text + "2. Base the explanation on the local explanation first, and use the global interpretive context only to frame the case when it is available." + "\n";
+	if (classificationStandardMode) {
+		text = text + "3. Explain why the available evidence supports the predicted class for this instance." + "\n";
+		text = text + "4. Mention tensions with feature constraints only if they are explicitly supported by the provided evidence." + "\n";
+	}
+	else if (classificationErrorMode) {
+		text = text + "3. Explain why this instance may have been confused with the other class or why the observed evidence supports a problematic classification." + "\n";
+		text = text + "4. Highlight which signals appear to push the prediction in the wrong direction and whether any of them are in tension with the stated feature constraints." + "\n";
+	}
+	else if (regressionAlignedMode) {
+		text = text + "3. Explain which signals appear to support the predicted value and why the result looks coherent in the current review context." + "\n";
+		text = text + "4. Mention feature-constraint tensions only when they are grounded in the provided evidence." + "\n";
+	}
+	else if (regressionDiscrepancyMode) {
+		text = text + "3. Explain which signals appear to contribute to the discrepancy between the predicted value and the reference value." + "\n";
+		text = text + "4. Focus on evidence of overemphasis, underemphasis, instability, or constraint tension only when those aspects are grounded in the provided information." + "\n";
+	}
+	else {
+		text = text + "3. Explain the instance by relating the local evidence to the task, the constraints, and the broader review context." + "\n";
+		text = text + "4. Mention tensions with constraints only when they are explicitly supported by the provided evidence." + "\n";
+	}
+	text = text + "5. Do not claim access to hidden model internals or unobserved causes." + "\n";
+	text = text + "6. Do not invent dataset facts, feature meanings, thresholds, categories, or alternative explanations that are not explicitly provided above." + "\n";
+	text = text + "7. Do not mention SHAP, LIME, or internal mechanisms unless this is necessary to identify the provenance of the evidence." + "\n\n";
+
+	text = text + "OUTPUT REQUIREMENTS" + "\n";
+	text = text + "- Produce only the final explanation text." + "\n";
+	text = text + "- Do not use bullet points or headings." + "\n";
+	text = text + "- Keep the explanation focused on this specific instance.";
+
+	return text;
+}
+
+operation review!StructuredReviewPrompt synchronizePromptText() {
+	var generated = self.buildPromptText();
+	var current = self.promptText;
+
+	if (current.isUndefined()) {
+		current = "";
+	}
+
+	if (current = generated) {
+		("[UNCHANGED] " + self.eContainer().caseId + " / instance " + self.focusInstance.instanceId).println();
+	}
+	else {
+		self.promptText = generated;
+		("[UPDATED] " + self.eContainer().caseId + " / instance " + self.focusInstance.instanceId).println();
+	}
+}

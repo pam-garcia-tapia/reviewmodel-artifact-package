@@ -1,0 +1,75 @@
+You are assisting a collaborative review of a predictive model.
+
+PROMPT INTENT
+Review this representative correct Larus case under the Camera-constrained gull genus classification task, using the local explanation evidence, the available global interpretive context, the applicable feature constraints, and the supported revision context to explain why apparently correct behavior should still be interpreted in light of the current review constraints.
+
+Your task is to produce one grounded explanation for a selected instance under review.
+The explanation must rely only on the structured review information provided below.
+Do not introduce external facts, hidden variables, unstated domain assumptions, or speculative causes.
+Treat the explanation as conditional on the available evidence rather than as a full account of the model's internal reasoning.
+
+EXPLANATION MODE
+- Mode: classification_standard
+- Use a supportive explanatory mode for a classification case whose prediction is not currently under error-focused review.
+
+TASK CONTEXT
+- Task name: Camera-constrained gull genus classification
+- Task type: Classification
+- Target name: Genus
+- Goal: Classify each gull observation as Larus or Chroicocephalus using morphology-related variables while respecting the camera-based observation constraint.
+- Output kind: Probability (Class probability for Larus versus Chroicocephalus, later convertible to a final label.)
+- Scope: Binary supervised classification under morphology-only review conditions derived from camera-based field observation.
+- Feasibility note: Only inputs that can be plausibly derived from camera imagery should be considered admissible for collaborative review and downstream use.
+
+EVALUATION CRITERIA
+- F1-score (PerformanceMetric), threshold: >= 0.85, priority: 1, rationale: The model should achieve acceptable predictive usefulness on held-out data.
+- Camera-feasible inputs (Feasibility), priority: 1, rationale: Influential variables should remain derivable from image-based observation without manual measurement.
+- Domain adequacy of reliance (DomainAdequacy), priority: 1, rationale: Strong predictive signals should remain interpretable in relation to morphology-based expert reasoning.
+- Robustness on atypical specimens (Robustness), priority: 2, rationale: Errors should not concentrate on fragile or uncontrolled signals when morphology departs from typical profiles.
+- Interpretive support for revision (Interpretability), priority: 2, rationale: The review should make it possible to justify revision decisions using structured explanation evidence.
+
+DATASET CONTEXT
+- Dataset artifact: AVONET_Gull_Morphology_CameraConstraint (version v2-camera-reviewed)
+- Target class: Chroicocephalus: Smaller gull genus under the current binary review setting.
+- Target class: Larus: Larger gull genus under the current binary review setting.
+
+RELEVANT FEATURE CONSTRAINTS
+- FeasibilityConstraint: Interpretation from imagery should remain cautious because apparent wing length can be distorted by feather condition and molt stage. (severity: High)
+- FeasibilityConstraint: This measure requires manual measurement and is not directly derivable from camera imagery. (severity: High)
+- ForbiddenInfluence: A camera-constrained deployment should not rely on Hand-wing.Index as a direct decision signal. (severity: High)
+
+GLOBAL INTERPRETIVE CONTEXT
+- Technique: SHAP
+- Feature influence summary: The imported baseline SHAP summary indicates strongest average influence from Wing.Length (0.211), Beak.Length_Culmen (0.094), Tarsus.Length (0.091), Beak.Depth (0.086), Kipps.Distance (0.074), and Hand-wing.Index (0.048).
+- Prediction tendency summary: The baseline neural model is supported by held-out classification evidence (precision=0.915, recall=0.914, F1=0.911). Within the refined state, this result is treated as persuasive but not yet sufficient, because influential signals must still be assessed against camera feasibility and domain adequacy.
+- Notes: Baseline global SHAP evidence imported from the v1 execution bundle.
+
+FOCUS INSTANCE
+- Instance id: 21
+- Selection kind: TypicalCase
+- Selection notes: Selection group=correct. Predicted=Larus. GroundTruth=Larus. Correct=True. Imported as representative baseline local-review evidence.
+- Explanation technique: SHAP
+- Model prediction: Larus
+- Ground truth / reference value: Larus
+- Feature values: {"instance_index": 21, "selection": {"index": 21, "group": "correct", "label": "1"}, "predict": {"type": "classification", "prediction": 1, "class_name": "Larus", "probabilities": [3.647696985353832e-06, 0.9999963045120239], "y_true": 1, "correct": true}, "llm_input": {"class": 1, "class_name": "Larus", "base_value": 0.7423838666826487, "all_features": [{"feature": "Wing.Length", "value": 449.0, "shap": 0.11650969563818044}, {"feature": "Beak.Length_Culmen", "value": 85.9, "shap": 0.10736076461839734}, {"feature": "Tarsus.Length", "value": 66.9, "shap": -0.05726605166725803}, {"feature": "Beak.Depth", "value": 18.700000000000003, "shap": 0.05725303623184064}, {"feature": "Kipps.Distance", "value": 240.7, "shap": 0.05661839306438925}, {"feature": "Tail.Length", "value": 180.0, "shap": -0.040607995620533986}, {"feature": "Hand-wing.Index", "value": 53.6, "shap": 0.024204009871239305}, {"feature": "Beak.Width", "value": 8.95, "shap": -0.007420231530418935}, {"feature": "Sex_M", "value": 0.0, "shap": 0.00332088120483925}, {"feature": "Sex_F", "value": 1.0, "shap": -0.0023600639813000646}, {"feature": "Beak.Length_Nares", "value": 25.8, "shap": 0.0}, {"feature": "Age", "value": 0.0, "shap": 0.0}, {"feature": "Sex_U", "value": 0.0, "shap": 0.0}], "training_context": {"global": {"Wing.Length": {"value": 449.0, "mean": 372.4248120300752, "std": 62.9101727504462, "p25": 314.0, "p75": 422.0}, "Beak.Length_Culmen": {"value": 85.9, "mean": 57.16842105263158, "std": 12.503174745237017, "p25": 46.6, "p75": 67.7}, "Tarsus.Length": {"value": 66.9, "mean": 56.346616541353384, "std": 10.745670916207402, "p25": 49.0, "p75": 64.5}, "Beak.Depth": {"value": 18.700000000000003, "mean": 14.702631578947368, "std": 5.134438185508448, "p25": 10.0, "p75": 18.1}, "Kipps.Distance": {"value": 240.7, "mean": 204.09699248120302, "std": 32.9334911690044, "p25": 175.0, "p75": 232.0}, "Tail.Length": {"value": 180.0, "mean": 141.45714285714286, "std": 26.91325605041558, "p25": 122.0, "p75": 159.0}, "Hand-wing.Index": {"value": 53.6, "mean": 55.02593984962406, "std": 3.333931283169047, "p25": 53.7, "p75": 57.2}, "Beak.Width": {"value": 8.95, "mean": 7.08421052631579, "std": 2.039509822624281, "p25": 5.4, "p75": 8.7}, "Sex_M": {"value": 0.0, "mean": 0.47368421052631576, "std": 0.49930699897395453, "p25": 0.0, "p75": 1.0}, "Sex_F": {"value": 1.0, "mean": 0.44360902255639095, "std": 0.49680988080245986, "p25": 0.0, "p75": 1.0}, "Beak.Length_Nares": {"value": 25.8, "mean": 21.450751879699247, "std": 4.008590329175347, "p25": 17.7, "p75": 24.5}, "Age": {"value": 0.0, "mean": 0.0, "std": 0.0, "p25": 0.0, "p75": 0.0}, "Sex_U": {"value": 0.0, "mean": 0.08270676691729323, "std": 0.275438482466379, "p25": 0.0, "p75": 0.0}}, "by_class": {}}}, "prompt_user": "Predicted output: 1\nBaseline (expected value, for reference): 0.74\nPredicted category: Class 1 (\"Larus\")\n\nTop contributing features (ordered by absolute SHAP magnitude):\nWing.Length | value=449.0 | shap=0.12\nBeak.Length_Culmen | value=85.9 | shap=0.11\nTarsus.Length | value=66.9 | shap=-0.06\nBeak.Depth | value=18.7 | shap=0.06\nKipps.Distance | value=240.7 | shap=0.06\nTail.Length | value=180.0 | shap=-0.04\nHand-wing.Index | value=53.6 | shap=0.02\nBeak.Width | value=8.95 | shap=-0.01\nSex_M | value=0.0 | shap=0.0\nSex_F | value=1.0 | shap=-0.0\nBeak.Length_Nares | value=25.8 | shap=0.0\nAge | value=0.0 | shap=0.0\nSex_U | value=0.0 | shap=0.0\n\nGlobal training distribution metrics (for reference):\nWing.Length | value=449.0, mean=372.42, std=62.91, p25=314.0, p75=422.0\nBeak.Length_Culmen | value=85.9, mean=57.17, std=12.5, p25=46.6, p75=67.7\nTarsus.Length | value=66.9, mean=56.35, std=10.75, p25=49.0, p75=64.5\nBeak.Depth | value=18.7, mean=14.7, std=5.13, p25=10.0, p75=18.1\nKipps.Distance | value=240.7, mean=204.1, std=32.93, p25=175.0, p75=232.0\nTail.Length | value=180.0, mean=141.46, std=26.91, p25=122.0, p75=159.0\nHand-wing.Index | value=53.6, mean=55.03, std=3.33, p25=53.7, p75=57.2\nBeak.Width | value=8.95, mean=7.08, std=2.04, p25=5.4, p75=8.7\nSex_M | value=0.0, mean=0.47, std=0.5, p25=0.0, p75=1.0\nSex_F | value=1.0, mean=0.44, std=0.5, p25=0.0, p75=1.0\nBeak.Length_Nares | value=25.8, mean=21.45, std=4.01, p25=17.7, p75=24.5\nAge | value=0.0, mean=0.0, std=0.0, p25=0.0, p75=0.0\nSex_U | value=0.0, mean=0.08, std=0.28, p25=0.0, p75=0.0", "predict_master": {"type": "classification", "prediction": 1, "class_name": "Larus", "probabilities": [3.647696985353832e-06, 0.9999963045120239], "y_true": 1, "correct": true}, "shap": {"class": 1, "base_value": 0.7423838666826487, "features": [{"feature": "Beak.Length_Culmen", "value": 85.9, "shap": 0.10736076461839734}, {"feature": "Beak.Length_Nares", "value": 25.8, "shap": 0.0}, {"feature": "Beak.Width", "value": 8.95, "shap": -0.007420231530418935}, {"feature": "Beak.Depth", "value": 18.700000000000003, "shap": 0.05725303623184064}, {"feature": "Tarsus.Length", "value": 66.9, "shap": -0.05726605166725803}, {"feature": "Wing.Length", "value": 449.0, "shap": 0.11650969563818044}, {"feature": "Kipps.Distance", "value": 240.7, "shap": 0.05661839306438925}, {"feature": "Hand-wing.Index", "value": 53.6, "shap": 0.024204009871239305}, {"feature": "Tail.Length", "value": 180.0, "shap": -0.040607995620533986}, {"feature": "Age", "value": 0.0, "shap": 0.0}, {"feature": "Sex_F", "value": 1.0, "shap": -0.0023600639813000646}, {"feature": "Sex_M", "value": 0.0, "shap": 0.00332088120483925}, {"feature": "Sex_U", "value": 0.0, "shap": 0.0}]}}
+- Local explanation: The prediction favors Larus primarily because "Wing.Length" has the largest absolute SHAP contribution (0.117) for the observed value 449.0. The next most influential signal is "Beak.Length_Culmen" (0.107), which acts as reinforcing evidence rather than replacing the dominant effect. "Tarsus.Length" provides remaining counter-evidence with SHAP -0.057. The predicted class matches the observed label (Larus), but the explanation still remains relevant for judging feasibility and domain adequacy.
+
+SUPPORTED DECISION CONTEXT
+- Revision kind: AdjustVariableSelection
+- Rationale: Exclude Hand-wing.Index because it is not camera-feasible under the intended deployment setting, keep Wing.Length under explicit caution, and retrain the neural model so that camera-feasible morphology cues take precedence.
+- Requires dataset update: false
+- Requires retraining: true
+
+INSTRUCTIONS FOR THE GENERATED EXPLANATION
+1. Write one concise, cohesive explanation for this selected instance.
+2. Base the explanation on the local explanation first, and use the global interpretive context only to frame the case when it is available.
+3. Explain why the available evidence supports the predicted class for this instance.
+4. Mention tensions with feature constraints only if they are explicitly supported by the provided evidence.
+5. Do not claim access to hidden model internals or unobserved causes.
+6. Do not invent dataset facts, feature meanings, thresholds, categories, or alternative explanations that are not explicitly provided above.
+7. Do not mention SHAP, LIME, or internal mechanisms unless this is necessary to identify the provenance of the evidence.
+
+OUTPUT REQUIREMENTS
+- Produce only the final explanation text.
+- Do not use bullet points or headings.
+- Keep the explanation focused on this specific instance.

@@ -1,0 +1,443 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ecore:EPackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore" name="CollaborativeReview" nsURI="http://models26/CollaborativeReview"
+    nsPrefix="cr">
+  <eClassifiers xsi:type="ecore:EClass" name="ReviewModel">
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="caseId" lowerBound="1"
+        eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="title" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="description" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="roles" upperBound="-1"
+        eType="#//CollaborationCore/Role" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="predictionTask" lowerBound="1"
+        eType="#//ProblemFormulationAndCriteria/PredictionTask" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="datasetArtifact" eType="#//DatasetSemanticsAndDocumentation/DatasetArtifact"
+        containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="modelCandidates" upperBound="-1"
+        eType="#//ModelDevelopmentAndAggregatedEvaluation/ModelCandidate" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="phase5Checkpoints" upperBound="-1"
+        eType="#//CollaborativeRevisionAndRefinement/Phase5Checkpoint" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="iterations" upperBound="-1"
+        eType="#//CollaborativeRevisionAndRefinement/RefinementIteration" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="derivedArtifacts" upperBound="-1"
+        eType="#//DerivedSupportArtifacts/StructuredReviewPrompt" containment="true"/>
+  </eClassifiers>
+  <eSubpackages name="CollaborationCore" nsURI="http://models26/CollaborativeReview/CollaborationCore"
+      nsPrefix="cc">
+    <eClassifiers xsi:type="ecore:EEnum" name="RoleKind">
+      <eLiterals name="DataScientist"/>
+      <eLiterals name="DomainExpert" value="1"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EEnum" name="CheckpointStatus">
+      <eLiterals name="Pending"/>
+      <eLiterals name="Accepted" value="1"/>
+      <eLiterals name="Rejected" value="2"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="Role">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="name" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="kind" lowerBound="1"
+          eType="#//CollaborationCore/RoleKind"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="Checkpoint" abstract="true">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="status" lowerBound="1"
+          eType="#//CollaborationCore/CheckpointStatus"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="notes" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="approvedBy" upperBound="-1"
+          eType="#//CollaborationCore/Role"/>
+    </eClassifiers>
+  </eSubpackages>
+  <eSubpackages name="ProblemFormulationAndCriteria" nsURI="http://models26/CollaborativeReview/ProblemFormulationAndCriteria"
+      nsPrefix="pfc">
+    <eClassifiers xsi:type="ecore:EEnum" name="TaskType">
+      <eLiterals name="Classification"/>
+      <eLiterals name="Regression" value="1"/>
+      <eLiterals name="Other" value="2"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EEnum" name="OutputKind">
+      <eLiterals name="Label"/>
+      <eLiterals name="Probability" value="1"/>
+      <eLiterals name="ContinuousValue" value="2"/>
+      <eLiterals name="Other" value="3"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EEnum" name="CriterionKind">
+      <eLiterals name="PerformanceMetric"/>
+      <eLiterals name="DomainAdequacy" value="1"/>
+      <eLiterals name="Feasibility" value="2"/>
+      <eLiterals name="Robustness" value="3"/>
+      <eLiterals name="Interpretability" value="4"/>
+      <eLiterals name="Other" value="5"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="PredictionGoal">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="statement" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="OutputSpecification">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="kind" lowerBound="1"
+          eType="#//ProblemFormulationAndCriteria/OutputKind"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="description" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="TaskScope">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="scopeStatement" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="feasibilityNote" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="EvaluationCriterion">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="name" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="kind" lowerBound="1"
+          eType="#//ProblemFormulationAndCriteria/CriterionKind"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="threshold" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="priority" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="rationale" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="Phase1Checkpoint" eSuperTypes="#//CollaborationCore/Checkpoint"/>
+    <eClassifiers xsi:type="ecore:EClass" name="PredictionTask">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="taskName" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="taskType" lowerBound="1"
+          eType="#//ProblemFormulationAndCriteria/TaskType"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="targetName" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="goal" lowerBound="1"
+          eType="#//ProblemFormulationAndCriteria/PredictionGoal" containment="true"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="outputSpecification"
+          lowerBound="1" eType="#//ProblemFormulationAndCriteria/OutputSpecification"
+          containment="true"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="taskScope" lowerBound="1"
+          eType="#//ProblemFormulationAndCriteria/TaskScope" containment="true"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="criteria" lowerBound="1"
+          upperBound="-1" eType="#//ProblemFormulationAndCriteria/EvaluationCriterion"
+          containment="true"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="phase1Checkpoint" lowerBound="1"
+          eType="#//ProblemFormulationAndCriteria/Phase1Checkpoint" containment="true"/>
+    </eClassifiers>
+  </eSubpackages>
+  <eSubpackages name="DatasetSemanticsAndDocumentation" nsURI="http://models26/CollaborativeReview/DatasetSemanticsAndDocumentation"
+      nsPrefix="dsd">
+    <eClassifiers xsi:type="ecore:EEnum" name="ConstraintKind">
+      <eLiterals name="DomainConstraint"/>
+      <eLiterals name="FeasibilityConstraint" value="1"/>
+      <eLiterals name="ExpectedInfluence" value="2"/>
+      <eLiterals name="ForbiddenInfluence" value="3"/>
+      <eLiterals name="AdmissibleValue" value="4"/>
+      <eLiterals name="Other" value="5"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EEnum" name="SeverityKind">
+      <eLiterals name="Low"/>
+      <eLiterals name="Medium" value="1"/>
+      <eLiterals name="High" value="2"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EEnum" name="DecisionKind">
+      <eLiterals name="Included"/>
+      <eLiterals name="Excluded" value="1"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EEnum" name="DistributionShape">
+      <eLiterals name="ApproximatelyNormal"/>
+      <eLiterals name="RightSkewed" value="1"/>
+      <eLiterals name="LeftSkewed" value="2"/>
+      <eLiterals name="Multimodal" value="3"/>
+      <eLiterals name="UniformLike" value="4"/>
+      <eLiterals name="Sparse" value="5"/>
+      <eLiterals name="Unknown" value="6"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="Phase2Checkpoint" eSuperTypes="#//CollaborationCore/Checkpoint"/>
+    <eClassifiers xsi:type="ecore:EClass" name="FeatureSemantics">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="meaning" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="unit" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="expectedValueRange" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="notes" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="FeatureConstraint">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="kind" lowerBound="1"
+          eType="#//DatasetSemanticsAndDocumentation/ConstraintKind"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="statement" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="severity" lowerBound="1"
+          eType="#//DatasetSemanticsAndDocumentation/SeverityKind"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="FeatureDecision">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="kind" lowerBound="1"
+          eType="#//DatasetSemanticsAndDocumentation/DecisionKind"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="justification" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="EmpiricalFeatureProfile">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="plausibilityNotes" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="NumericFeatureProfile" eSuperTypes="#//DatasetSemanticsAndDocumentation/EmpiricalFeatureProfile">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="minValue" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EDouble"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="maxValue" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EDouble"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="mean" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EDouble"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="std" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EDouble"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="distributionShape" eType="#//DatasetSemanticsAndDocumentation/DistributionShape"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="descriptiveStatistics"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="CategoryObservation">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="label" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="description" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="frequency" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EDouble"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="count" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="CategoricalFeatureProfile" eSuperTypes="#//DatasetSemanticsAndDocumentation/EmpiricalFeatureProfile">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="cardinality" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="observedCategories" lowerBound="1"
+          upperBound="-1" eType="#//DatasetSemanticsAndDocumentation/CategoryObservation"
+          containment="true"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="Feature">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="name" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="dataType" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="semantics" lowerBound="1"
+          eType="#//DatasetSemanticsAndDocumentation/FeatureSemantics" containment="true"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="constraints" upperBound="-1"
+          eType="#//DatasetSemanticsAndDocumentation/FeatureConstraint" containment="true"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="decision" lowerBound="1"
+          eType="#//DatasetSemanticsAndDocumentation/FeatureDecision" containment="true"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="empiricalProfile" eType="#//DatasetSemanticsAndDocumentation/EmpiricalFeatureProfile"
+          containment="true"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="TargetClass">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="name" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="meaning" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="validated" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="DatasetArtifact">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="name" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="version" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="features" lowerBound="1"
+          upperBound="-1" eType="#//DatasetSemanticsAndDocumentation/Feature" containment="true"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="targetClasses" upperBound="-1"
+          eType="#//DatasetSemanticsAndDocumentation/TargetClass" containment="true"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="phase2Checkpoint" lowerBound="1"
+          eType="#//DatasetSemanticsAndDocumentation/Phase2Checkpoint" containment="true"/>
+    </eClassifiers>
+  </eSubpackages>
+  <eSubpackages name="ModelDevelopmentAndAggregatedEvaluation" nsURI="http://models26/CollaborativeReview/ModelDevelopmentAndAggregatedEvaluation"
+      nsPrefix="mdae">
+    <eClassifiers xsi:type="ecore:EEnum" name="ModelFamily">
+      <eLiterals name="RandomForest"/>
+      <eLiterals name="XGBoost" value="1"/>
+      <eLiterals name="SVM" value="2"/>
+      <eLiterals name="LogisticRegression" value="3"/>
+      <eLiterals name="NeuralNetwork" value="4"/>
+      <eLiterals name="Other" value="5"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EEnum" name="ModelStatus">
+      <eLiterals name="Draft"/>
+      <eLiterals name="Trained" value="1"/>
+      <eLiterals name="Evaluated" value="2"/>
+      <eLiterals name="Selected" value="3"/>
+      <eLiterals name="Rejected" value="4"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EEnum" name="EvaluationProtocolKind">
+      <eLiterals name="Holdout"/>
+      <eLiterals name="CrossValidation" value="1"/>
+      <eLiterals name="RepeatedHoldout" value="2"/>
+      <eLiterals name="Other" value="3"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="AggregatedMetric">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="name" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="value" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EDouble"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="higherIsBetter" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="GlobalBehaviorSummary">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="technique" eType="#//InstanceLevelInterpretation/ExplanationTechniqueKind"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="featureInfluenceSummary"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="predictionTendencySummary"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="notes" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="Phase3Checkpoint" eSuperTypes="#//CollaborationCore/Checkpoint"/>
+    <eClassifiers xsi:type="ecore:EClass" name="ModelRun">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="runId" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="evaluationProtocol" lowerBound="1"
+          eType="#//ModelDevelopmentAndAggregatedEvaluation/EvaluationProtocolKind"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="splitDescription" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="notes" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="metrics" lowerBound="1"
+          upperBound="-1" eType="#//ModelDevelopmentAndAggregatedEvaluation/AggregatedMetric"
+          containment="true"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="globalBehaviorSummary"
+          eType="#//ModelDevelopmentAndAggregatedEvaluation/GlobalBehaviorSummary"
+          containment="true"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="selectedInstances" upperBound="-1"
+          eType="#//InstanceLevelInterpretation/SelectedInstance" containment="true"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="interpretationRecords"
+          upperBound="-1" eType="#//InstanceLevelInterpretation/InterpretationRecord"
+          containment="true"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="phase4Checkpoint" lowerBound="1"
+          eType="#//InstanceLevelInterpretation/Phase4Checkpoint" containment="true"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="assessedAgainst" lowerBound="1"
+          upperBound="-1" eType="#//ProblemFormulationAndCriteria/EvaluationCriterion"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="ModelCandidate">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="name" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="modelFamily" lowerBound="1"
+          eType="#//ModelDevelopmentAndAggregatedEvaluation/ModelFamily"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="version" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="status" lowerBound="1"
+          eType="#//ModelDevelopmentAndAggregatedEvaluation/ModelStatus"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="task" lowerBound="1"
+          eType="#//ProblemFormulationAndCriteria/PredictionTask"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="runs" lowerBound="1"
+          upperBound="-1" eType="#//ModelDevelopmentAndAggregatedEvaluation/ModelRun"
+          containment="true"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="phase3Checkpoint" lowerBound="1"
+          eType="#//ModelDevelopmentAndAggregatedEvaluation/Phase3Checkpoint" containment="true"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="selectedRun" eType="#//ModelDevelopmentAndAggregatedEvaluation/ModelRun"/>
+    </eClassifiers>
+  </eSubpackages>
+  <eSubpackages name="InstanceLevelInterpretation" nsURI="http://models26/CollaborativeReview/InstanceLevelInterpretation"
+      nsPrefix="ili">
+    <eClassifiers xsi:type="ecore:EEnum" name="ExplanationTechniqueKind">
+      <eLiterals name="LIME"/>
+      <eLiterals name="SHAP" value="1"/>
+      <eLiterals name="Other" value="2"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EEnum" name="SelectionKind">
+      <eLiterals name="ExpectedOutcome"/>
+      <eLiterals name="UnexpectedOrSuboptimal" value="1"/>
+      <eLiterals name="TypicalCase" value="2"/>
+      <eLiterals name="AnomalousCase" value="3"/>
+      <eLiterals name="DistributionShift" value="4"/>
+      <eLiterals name="ErrorCase" value="5"/>
+      <eLiterals name="Other" value="6"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EEnum" name="InterpretationIssueKind">
+      <eLiterals name="SemanticMisalignment"/>
+      <eLiterals name="FeasibilityConflict" value="1"/>
+      <eLiterals name="UnexpectedDependency" value="2"/>
+      <eLiterals name="SystematicErrorPattern" value="3"/>
+      <eLiterals name="Other" value="4"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="ExplanationRecord">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="technique" lowerBound="1"
+          eType="#//InstanceLevelInterpretation/ExplanationTechniqueKind"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="prediction" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="groundTruth" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="featureValues" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="localExplanation" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="SelectedInstance">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="instanceId" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="selectionKind" lowerBound="1"
+          eType="#//InstanceLevelInterpretation/SelectionKind"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="selectionNotes" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="explanationRecord" lowerBound="1"
+          eType="#//InstanceLevelInterpretation/ExplanationRecord" containment="true"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="InterpretationIssue">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="kind" lowerBound="1"
+          eType="#//InstanceLevelInterpretation/InterpretationIssueKind"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="statement" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="InterpretationRecord">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="dsNarrative" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="deNarrative" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="coherent" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="actionable" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="explanationRecord" lowerBound="1"
+          eType="#//InstanceLevelInterpretation/ExplanationRecord"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="datasetArtifact" lowerBound="1"
+          eType="#//DatasetSemanticsAndDocumentation/DatasetArtifact"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="globalBehaviorSummary"
+          eType="#//ModelDevelopmentAndAggregatedEvaluation/GlobalBehaviorSummary"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="findings" upperBound="-1"
+          eType="#//InstanceLevelInterpretation/InterpretationIssue" containment="true"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="Phase4Checkpoint" eSuperTypes="#//CollaborationCore/Checkpoint"/>
+  </eSubpackages>
+  <eSubpackages name="CollaborativeRevisionAndRefinement" nsURI="http://models26/CollaborativeReview/CollaborativeRevisionAndRefinement"
+      nsPrefix="crr">
+    <eClassifiers xsi:type="ecore:EEnum" name="RevisionKind">
+      <eLiterals name="AdjustVariableSelection"/>
+      <eLiterals name="TransformVariable" value="1"/>
+      <eLiterals name="RefineProblemFormulation" value="2"/>
+      <eLiterals name="RefineTargetDefinition" value="3"/>
+      <eLiterals name="ModifyModelingProcess" value="4"/>
+      <eLiterals name="NoChange" value="5"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="RevisionDecision">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="kind" lowerBound="1"
+          eType="#//CollaborativeRevisionAndRefinement/RevisionKind"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="rationale" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="requiresDatasetUpdate"
+          lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="requiresRetraining" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="basedOn" lowerBound="1"
+          upperBound="-1" eType="#//InstanceLevelInterpretation/InterpretationRecord"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="supportedByMetrics" upperBound="-1"
+          eType="#//ModelDevelopmentAndAggregatedEvaluation/AggregatedMetric"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="constrainedBy" upperBound="-1"
+          eType="#//DatasetSemanticsAndDocumentation/FeatureConstraint"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="agreedBy" upperBound="-1"
+          eType="#//CollaborationCore/Role"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="affectedFeatures" upperBound="-1"
+          eType="#//DatasetSemanticsAndDocumentation/Feature"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="affectedTask" eType="#//ProblemFormulationAndCriteria/PredictionTask"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="affectedDatasetArtifact"
+          eType="#//DatasetSemanticsAndDocumentation/DatasetArtifact"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="affectedModelCandidate"
+          eType="#//ModelDevelopmentAndAggregatedEvaluation/ModelCandidate"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="RefinementIteration">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="number" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="trigger" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="notes" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="triggeredBy" lowerBound="1"
+          upperBound="-1" eType="#//CollaborativeRevisionAndRefinement/RevisionDecision"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="Phase5Checkpoint" eSuperTypes="#//CollaborationCore/Checkpoint">
+      <eStructuralFeatures xsi:type="ecore:EReference" name="decisions" upperBound="-1"
+          eType="#//CollaborativeRevisionAndRefinement/RevisionDecision" containment="true"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="nextIteration" eType="#//CollaborativeRevisionAndRefinement/RefinementIteration"/>
+    </eClassifiers>
+  </eSubpackages>
+  <eSubpackages name="DerivedSupportArtifacts" nsURI="http://models26/CollaborativeReview/DerivedSupportArtifacts"
+      nsPrefix="dsa">
+    <eClassifiers xsi:type="ecore:EClass" name="StructuredReviewPrompt">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="promptText" lowerBound="1"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="task" lowerBound="1"
+          eType="#//ProblemFormulationAndCriteria/PredictionTask"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="datasetContext" eType="#//DatasetSemanticsAndDocumentation/DatasetArtifact"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="criteria" upperBound="-1"
+          eType="#//ProblemFormulationAndCriteria/EvaluationCriterion"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="constraints" upperBound="-1"
+          eType="#//DatasetSemanticsAndDocumentation/FeatureConstraint"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="globalContext" eType="#//ModelDevelopmentAndAggregatedEvaluation/GlobalBehaviorSummary"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="focusInstance" lowerBound="1"
+          eType="#//InstanceLevelInterpretation/SelectedInstance"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="supportedDecision" eType="#//CollaborativeRevisionAndRefinement/RevisionDecision"/>
+    </eClassifiers>
+  </eSubpackages>
+</ecore:EPackage>

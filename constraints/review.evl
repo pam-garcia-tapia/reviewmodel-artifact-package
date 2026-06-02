@@ -1,0 +1,772 @@
+operation review!Checkpoint isAccepted() : Boolean {
+    return self.status.toString() = "Accepted";
+}
+
+operation review!ModelCandidate owningReviewModel() : review!ReviewModel {
+    return review!ReviewModel.all.selectOne(rm | rm.modelCandidates.includes(self));
+}
+
+operation review!ModelRun owningCandidate() : review!ModelCandidate {
+    return review!ModelCandidate.all.selectOne(c | c.runs.includes(self));
+}
+
+operation review!ModelRun owningReviewModel() : review!ReviewModel {
+    return review!ReviewModel.all.selectOne(rm | rm.modelCandidates.exists(c | c.runs.includes(self)));
+}
+
+operation review!SelectedInstance owningRun() : review!ModelRun {
+    return review!ModelRun.all.selectOne(r | r.selectedInstances.includes(self));
+}
+
+operation review!InterpretationRecord owningRun() : review!ModelRun {
+    return review!ModelRun.all.selectOne(r | r.interpretationRecords.includes(self));
+}
+
+operation review!Phase5Checkpoint owningReviewModel() : review!ReviewModel {
+    return review!ReviewModel.all.selectOne(rm | rm.phase5Checkpoints.includes(self));
+}
+
+operation review!RevisionDecision owningReviewModel() : review!ReviewModel {
+    return review!ReviewModel.all.selectOne(rm | rm.phase5Checkpoints.exists(p | p.decisions.includes(self)));
+}
+
+operation review!RefinementIteration owningReviewModel() : review!ReviewModel {
+    return review!ReviewModel.all.selectOne(rm | rm.iterations.includes(self));
+}
+
+operation review!StructuredReviewPrompt owningReviewModel() : review!ReviewModel {
+    return review!ReviewModel.all.selectOne(rm | rm.derivedArtifacts.includes(self));
+}
+
+context review!ReviewModel {
+
+    constraint HasPredictionTask {
+        check : not self.predictionTask.isUndefined()
+        message : "A review model must contain a prediction task."
+    }
+
+    constraint HasDataScientist {
+        check : self.roles.exists(r | r.kind.toString() = "DataScientist")
+        message : "A review model must involve at least one DataScientist."
+    }
+
+    constraint HasDomainExpert {
+        check : self.roles.exists(r | r.kind.toString() = "DomainExpert")
+        message : "A review model must involve at least one DomainExpert."
+    }
+
+    constraint UniqueRoleNames {
+        check : self.roles.collect(r | r.name).asSet().size() = self.roles.size()
+        message : "Role names within a ReviewModel must be unique."
+    }
+
+    constraint ClassificationNeedsTargetClasses {
+        check :
+            self.predictionTask.taskType.toString() <> "Classification"
+            or
+            (not self.datasetArtifact.isUndefined() and self.datasetArtifact.targetClasses.size() >= 2)
+        message : "A classification review model should define at least two target classes."
+    }
+
+    constraint RegressionShouldNotUseTargetClasses {
+        check :
+            self.predictionTask.taskType.toString() <> "Regression"
+            or
+            self.datasetArtifact.isUndefined()
+            or
+            self.datasetArtifact.targetClasses.isEmpty()
+        message : "A regression review model should not define categorical target classes."
+    }
+
+    constraint CandidateTasksMatchReviewTask {
+        check : self.modelCandidates.forAll(mc | mc.task = self.predictionTask)
+        message : "All ModelCandidate elements in a ReviewModel must refer to the review model's PredictionTask."
+    }
+
+    constraint DerivedArtifactsShareReviewTask {
+        check : self.derivedArtifacts.forAll(a | a.task = self.predictionTask)
+        message : "All StructuredReviewPrompt elements in a ReviewModel must refer to the review model's PredictionTask."
+    }
+
+    constraint DerivedArtifactDatasetMatchesReviewDataset {
+        check : self.derivedArtifacts.forAll(a |
+                    a.datasetContext.isUndefined() or
+                    (not self.datasetArtifact.isUndefined() and a.datasetContext = self.datasetArtifact)
+                )
+        message : "A StructuredReviewPrompt with dataset context must reference the DatasetArtifact of the same ReviewModel."
+    }
+}
+
+
+context review!Role {
+
+    constraint HasNonEmptyName {
+        check : not self.name.isUndefined() and self.name.trim().size() > 0
+        message : "Role must define a non-empty name."
+    }
+}
+
+
+context review!Checkpoint {
+
+    constraint AcceptedCheckpointMustBeApproved {
+        check : not self.isAccepted()
+             or self.approvedBy.size() > 0
+        message : "A checkpoint cannot be Accepted unless at least one role approves it."
+    }
+}
+
+
+context review!PredictionTask {
+
+    constraint HasNonEmptyTaskName {
+        check : not self.taskName.isUndefined() and self.taskName.trim().size() > 0
+        message : "PredictionTask must define a non-empty task name."
+    }
+
+    constraint HasNonEmptyTargetName {
+        check : not self.targetName.isUndefined() and self.targetName.trim().size() > 0
+        message : "PredictionTask must define a non-empty target name."
+    }
+
+    constraint HasGoal {
+        check : not self.goal.isUndefined()
+        message : "PredictionTask must define a PredictionGoal."
+    }
+
+    constraint HasOutputSpecification {
+        check : not self.outputSpecification.isUndefined()
+        message : "PredictionTask must define an OutputSpecification."
+    }
+
+    constraint HasScope {
+        check : not self.taskScope.isUndefined()
+        message : "PredictionTask must define a TaskScope."
+    }
+
+    constraint HasCriteria {
+        check : self.criteria.size() > 0
+        message : "PredictionTask must define at least one EvaluationCriterion."
+    }
+
+    constraint HasPhase1Checkpoint {
+        check : not self.phase1Checkpoint.isUndefined()
+        message : "PredictionTask must define a Phase1Checkpoint."
+    }
+
+    constraint UniqueCriterionNames {
+        check : self.criteria.collect(c | c.name).asSet().size() = self.criteria.size()
+        message : "EvaluationCriterion names within a PredictionTask must be unique."
+    }
+
+    constraint OutputKindMatchesTaskType {
+        check :
+            self.outputSpecification.isUndefined()
+            or
+            (self.taskType.toString() = "Classification" and
+                (self.outputSpecification.kind.toString() = "Label" or
+                 self.outputSpecification.kind.toString() = "Probability"))
+            or
+            (self.taskType.toString() = "Regression" and
+                 self.outputSpecification.kind.toString() = "ContinuousValue")
+            or
+            (self.taskType.toString() = "Other")
+        message : "OutputSpecification kind is not coherent with the task type."
+    }
+
+    constraint Phase1ReadyIfAccepted {
+        check : self.phase1Checkpoint.isUndefined()
+             or not self.phase1Checkpoint.isAccepted()
+             or (not self.goal.isUndefined() and
+                 not self.outputSpecification.isUndefined() and
+                 not self.taskScope.isUndefined() and
+                 self.criteria.size() > 0)
+        message : "Phase1Checkpoint cannot be Accepted unless task framing is complete."
+    }
+}
+
+
+context review!PredictionGoal {
+
+    constraint HasNonEmptyStatement {
+        check : not self.statement.isUndefined() and self.statement.trim().size() > 0
+        message : "PredictionGoal must define a non-empty statement."
+    }
+}
+
+
+context review!OutputSpecification {
+}
+
+
+context review!TaskScope {
+
+    constraint HasNonEmptyScopeStatement {
+        check : not self.scopeStatement.isUndefined() and self.scopeStatement.trim().size() > 0
+        message : "TaskScope must define a non-empty scope statement."
+    }
+}
+
+
+context review!EvaluationCriterion {
+
+    constraint HasNonEmptyName {
+        check : not self.name.isUndefined() and self.name.trim().size() > 0
+        message : "EvaluationCriterion must define a non-empty name."
+    }
+
+    constraint PositivePriority {
+        check : self.priority > 0
+        message : "EvaluationCriterion priority must be positive."
+    }
+}
+
+
+context review!DatasetArtifact {
+
+    constraint HasNonEmptyName {
+        check : not self.name.isUndefined() and self.name.trim().size() > 0
+        message : "DatasetArtifact must define a non-empty name."
+    }
+
+    constraint HasFeatures {
+        check : self.features.size() > 0
+        message : "DatasetArtifact must contain at least one Feature."
+    }
+
+    constraint UniqueFeatureNames {
+        check : self.features.collect(f | f.name).asSet().size() = self.features.size()
+        message : "Feature names within a DatasetArtifact must be unique."
+    }
+
+    constraint HasPhase2Checkpoint {
+        check : not self.phase2Checkpoint.isUndefined()
+        message : "DatasetArtifact must define a Phase2Checkpoint."
+    }
+
+    constraint UniqueTargetClassNames {
+        check : self.targetClasses.collect(tc | tc.name).asSet().size() = self.targetClasses.size()
+        message : "TargetClass names within a DatasetArtifact must be unique."
+    }
+
+    constraint Phase2ReadyIfAccepted {
+        check : self.phase2Checkpoint.isUndefined()
+             or not self.phase2Checkpoint.isAccepted()
+             or self.features.forAll(f |
+                    not f.semantics.isUndefined() and
+                    not f.decision.isUndefined()
+                )
+        message : "Phase2Checkpoint cannot be Accepted unless all features have semantics and decisions."
+    }
+}
+
+
+context review!TargetClass {
+
+    constraint HasNonEmptyName {
+        check : not self.name.isUndefined() and self.name.trim().size() > 0
+        message : "TargetClass must define a non-empty name."
+    }
+
+    constraint HasNonEmptyMeaning {
+        check : not self.meaning.isUndefined() and self.meaning.trim().size() > 0
+        message : "TargetClass must define a non-empty meaning."
+    }
+}
+
+
+context review!Feature {
+
+    constraint HasNonEmptyName {
+        check : not self.name.isUndefined() and self.name.trim().size() > 0
+        message : "Feature must define a non-empty name."
+    }
+
+    constraint HasNonEmptyDataType {
+        check : not self.dataType.isUndefined() and self.dataType.trim().size() > 0
+        message : "Feature must define a non-empty data type."
+    }
+
+    constraint HasSemantics {
+        check : not self.semantics.isUndefined()
+        message : "Feature must define FeatureSemantics."
+    }
+
+    constraint HasDecision {
+        check : not self.decision.isUndefined()
+        message : "Feature must define a FeatureDecision."
+    }
+}
+
+
+context review!FeatureSemantics {
+
+    constraint HasNonEmptyMeaning {
+        check : not self.meaning.isUndefined() and self.meaning.trim().size() > 0
+        message : "FeatureSemantics must define a non-empty meaning."
+    }
+}
+
+
+context review!FeatureDecision {
+}
+
+
+context review!FeatureConstraint {
+
+    constraint HasNonEmptyStatement {
+        check : not self.statement.isUndefined() and self.statement.trim().size() > 0
+        message : "FeatureConstraint must define a non-empty statement."
+    }
+}
+
+
+context review!NumericFeatureProfile {
+
+    constraint MinNotGreaterThanMax {
+        check : not (
+                    self.eIsSet(self.eClass().getEStructuralFeature("minValue")) and
+                    self.eIsSet(self.eClass().getEStructuralFeature("maxValue"))
+                ) or self.minValue <= self.maxValue
+        message : "NumericFeatureProfile must satisfy minValue <= maxValue."
+    }
+
+    constraint StdNonNegative {
+        check : not self.eIsSet(self.eClass().getEStructuralFeature("std"))
+             or self.std >= 0.0
+        message : "NumericFeatureProfile std cannot be negative."
+    }
+
+    constraint MeanWithinMinAndMax {
+        check : not (
+                    self.eIsSet(self.eClass().getEStructuralFeature("mean")) and
+                    self.eIsSet(self.eClass().getEStructuralFeature("minValue")) and
+                    self.eIsSet(self.eClass().getEStructuralFeature("maxValue"))
+                ) or (self.mean >= self.minValue and self.mean <= self.maxValue)
+        message : "NumericFeatureProfile mean should lie between minValue and maxValue when all three are defined."
+    }
+}
+
+
+context review!CategoricalFeatureProfile {
+
+    constraint HasObservedCategories {
+        check : self.observedCategories.size() > 0
+        message : "CategoricalFeatureProfile must contain at least one observed category."
+    }
+
+    constraint CardinalityMatchesObservedCategories {
+        check : not self.eIsSet(self.eClass().getEStructuralFeature("cardinality"))
+             or self.cardinality = self.observedCategories.size()
+        message : "CategoricalFeatureProfile cardinality should match the number of observed categories."
+    }
+
+    constraint UniqueObservedCategoryLabels {
+        check : self.observedCategories.collect(c | c.label).asSet().size() = self.observedCategories.size()
+        message : "Observed category labels within a CategoricalFeatureProfile must be unique."
+    }
+}
+
+
+context review!CategoryObservation {
+
+    constraint HasLabel {
+        check : not self.label.isUndefined() and self.label.trim().size() > 0
+        message : "CategoryObservation must define a non-empty label."
+    }
+
+    constraint NonNegativeFrequency {
+        check : not self.eIsSet(self.eClass().getEStructuralFeature("frequency"))
+             or self.frequency >= 0.0
+        message : "CategoryObservation frequency cannot be negative."
+    }
+
+    constraint FrequencyAtMostOne {
+        check : not self.eIsSet(self.eClass().getEStructuralFeature("frequency"))
+             or self.frequency <= 1.0
+        message : "CategoryObservation frequency should not exceed 1.0."
+    }
+
+    constraint NonNegativeCount {
+        check : not self.eIsSet(self.eClass().getEStructuralFeature("count"))
+             or self.count >= 0
+        message : "CategoryObservation count cannot be negative."
+    }
+}
+
+
+context review!ModelCandidate {
+
+    constraint HasNonEmptyName {
+        check : not self.name.isUndefined() and self.name.trim().size() > 0
+        message : "ModelCandidate must define a non-empty name."
+    }
+
+    constraint HasRuns {
+        check : self.runs.size() > 0
+        message : "ModelCandidate must contain at least one ModelRun."
+    }
+
+    constraint HasTask {
+        check : not self.task.isUndefined()
+        message : "ModelCandidate must be linked to a PredictionTask."
+    }
+
+    constraint HasPhase3Checkpoint {
+        check : not self.phase3Checkpoint.isUndefined()
+        message : "ModelCandidate must define a Phase3Checkpoint."
+    }
+
+    constraint TaskMatchesOwningReviewModel {
+        check : self.owningReviewModel().isUndefined() or self.task = self.owningReviewModel().predictionTask
+        message : "ModelCandidate must reference the PredictionTask of its containing ReviewModel."
+    }
+
+    constraint UniqueRunIds {
+        check : self.runs.collect(r | r.runId).asSet().size() = self.runs.size()
+        message : "Run identifiers within a ModelCandidate must be unique."
+    }
+
+    constraint SelectedCandidateMustHaveSelectedRun {
+        check : self.status.toString() <> "Selected"
+             or not self.selectedRun.isUndefined()
+        message : "A selected ModelCandidate must reference a selected run."
+    }
+
+    constraint SelectedRunBelongsToCandidate {
+        check : self.selectedRun.isUndefined() or self.runs.includes(self.selectedRun)
+        message : "The selected run must belong to the current model candidate."
+    }
+
+    constraint Phase3ReadyIfAccepted {
+        check : self.phase3Checkpoint.isUndefined()
+             or not self.phase3Checkpoint.isAccepted()
+             or self.runs.exists(r | r.metrics.size() > 0)
+        message : "Phase3Checkpoint cannot be Accepted unless at least one run has metrics."
+    }
+}
+
+
+context review!ModelRun {
+
+    constraint HasNonEmptyRunId {
+        check : not self.runId.isUndefined() and self.runId.trim().size() > 0
+        message : "ModelRun must define a non-empty run identifier."
+    }
+
+    constraint HasMetrics {
+        check : self.metrics.size() > 0
+        message : "ModelRun must contain at least one AggregatedMetric."
+    }
+
+    constraint HasPhase4Checkpoint {
+        check : not self.phase4Checkpoint.isUndefined()
+        message : "ModelRun must define a Phase4Checkpoint."
+    }
+
+    constraint UniqueMetricNames {
+        check : self.metrics.collect(m | m.name).asSet().size() = self.metrics.size()
+        message : "AggregatedMetric names within a ModelRun must be unique."
+    }
+
+    constraint AssessedAgainstCriteria {
+        check : self.assessedAgainst.size() > 0
+        message : "ModelRun must be assessed against at least one EvaluationCriterion."
+    }
+
+    constraint AssessedCriteriaBelongToTask {
+        check : self.owningCandidate().isUndefined()
+             or self.assessedAgainst.forAll(c | self.owningCandidate().task.criteria.includes(c))
+        message : "All criteria referenced by a ModelRun must belong to the PredictionTask of its ModelCandidate."
+    }
+
+    constraint InterpretationRecordsRequireSelectedInstances {
+        check : self.interpretationRecords.isEmpty() or self.selectedInstances.size() > 0
+        message : "A ModelRun with interpretation records must also contain selected instances."
+    }
+
+    constraint UniqueSelectedInstanceIds {
+        check : self.selectedInstances.collect(si | si.instanceId).asSet().size() = self.selectedInstances.size()
+        message : "SelectedInstance identifiers within a ModelRun must be unique."
+    }
+
+    constraint Phase4ReadyIfAccepted {
+        check : self.phase4Checkpoint.isUndefined()
+             or not self.phase4Checkpoint.isAccepted()
+             or self.interpretationRecords.size() > 0
+        message : "Phase4Checkpoint cannot be Accepted unless the run contains at least one InterpretationRecord."
+    }
+}
+
+
+context review!AggregatedMetric {
+
+    constraint HasNonEmptyName {
+        check : not self.name.isUndefined() and self.name.trim().size() > 0
+        message : "AggregatedMetric must define a non-empty name."
+    }
+}
+
+
+context review!GlobalBehaviorSummary {
+
+    constraint RequiresSomeContent {
+        check :
+            (not self.featureInfluenceSummary.isUndefined() and self.featureInfluenceSummary.trim().size() > 0)
+            or
+            (not self.predictionTendencySummary.isUndefined() and self.predictionTendencySummary.trim().size() > 0)
+            or
+            (not self.notes.isUndefined() and self.notes.trim().size() > 0)
+        message : "GlobalBehaviorSummary should contain at least one non-empty summary field or note."
+    }
+}
+
+
+context review!SelectedInstance {
+
+    constraint HasNonEmptyInstanceId {
+        check : not self.instanceId.isUndefined() and self.instanceId.trim().size() > 0
+        message : "SelectedInstance must define a non-empty instance identifier."
+    }
+
+    constraint HasExplanationRecord {
+        check : not self.explanationRecord.isUndefined()
+        message : "SelectedInstance must contain an ExplanationRecord."
+    }
+}
+
+
+context review!ExplanationRecord {
+
+    constraint HasNonEmptyPrediction {
+        check : not self.prediction.isUndefined() and self.prediction.trim().size() > 0
+        message : "ExplanationRecord must define a non-empty prediction value."
+    }
+
+    constraint HasNonEmptyGroundTruth {
+        check : not self.groundTruth.isUndefined() and self.groundTruth.trim().size() > 0
+        message : "ExplanationRecord must define a non-empty ground-truth value."
+    }
+
+    constraint HasNonEmptyFeatureValues {
+        check : not self.featureValues.isUndefined() and self.featureValues.trim().size() > 0
+        message : "ExplanationRecord must define non-empty feature values."
+    }
+
+    constraint HasNonEmptyLocalExplanation {
+        check : not self.localExplanation.isUndefined() and self.localExplanation.trim().size() > 0
+        message : "ExplanationRecord must define non-empty local explanation content."
+    }
+}
+
+
+context review!InterpretationRecord {
+
+    constraint HasNonEmptyDSNarrative {
+        check : not self.dsNarrative.isUndefined() and self.dsNarrative.trim().size() > 0
+        message : "InterpretationRecord must define a non-empty data-science narrative."
+    }
+
+    constraint HasNonEmptyDENarrative {
+        check : not self.deNarrative.isUndefined() and self.deNarrative.trim().size() > 0
+        message : "InterpretationRecord must define a non-empty domain-expert narrative."
+    }
+
+    constraint HasExplanationReference {
+        check : not self.explanationRecord.isUndefined()
+        message : "InterpretationRecord must reference an ExplanationRecord."
+    }
+
+    constraint HasDatasetContext {
+        check : not self.datasetArtifact.isUndefined()
+        message : "InterpretationRecord must reference a DatasetArtifact."
+    }
+
+    constraint ExplanationReferenceBelongsToOwningRun {
+        check : self.owningRun().isUndefined()
+             or self.owningRun().selectedInstances.exists(si | si.explanationRecord = self.explanationRecord)
+        message : "InterpretationRecord must reference an ExplanationRecord belonging to a SelectedInstance of the same ModelRun."
+    }
+
+    constraint GlobalContextBelongsToOwningRun {
+        check : self.globalBehaviorSummary.isUndefined()
+             or (not self.owningRun().isUndefined() and self.owningRun().globalBehaviorSummary = self.globalBehaviorSummary)
+        message : "InterpretationRecord global context must belong to the same ModelRun."
+    }
+
+    constraint ActionableInterpretationShouldHaveFindings {
+        check : not self.actionable or self.findings.size() > 0
+        message : "An actionable InterpretationRecord should contain at least one InterpretationIssue."
+    }
+}
+
+
+context review!InterpretationIssue {
+
+    constraint HasNonEmptyStatement {
+        check : not self.statement.isUndefined() and self.statement.trim().size() > 0
+        message : "InterpretationIssue must define a non-empty statement."
+    }
+}
+
+
+context review!RevisionDecision {
+
+    constraint HasNonEmptyRationale {
+        check : not self.rationale.isUndefined() and self.rationale.trim().size() > 0
+        message : "RevisionDecision must define a non-empty rationale."
+    }
+
+    constraint HasInterpretiveBasis {
+        check : self.basedOn.size() > 0
+        message : "RevisionDecision must be grounded in at least one InterpretationRecord."
+    }
+
+    constraint MustBeAgreedByAtLeastOneRole {
+        check : self.agreedBy.size() > 0
+        message : "A RevisionDecision should be agreed by at least one role."
+    }
+
+    constraint NoChangeCannotRequireRetraining {
+        check : self.kind.toString() <> "NoChange"
+             or (self.requiresDatasetUpdate = false and self.requiresRetraining = false)
+        message : "A NoChange decision cannot require dataset updates or retraining."
+    }
+
+    constraint DecisionShouldAffectSomethingUnlessNoChange {
+        check : self.kind.toString() = "NoChange"
+             or not (self.affectedTask.isUndefined() and
+                     self.affectedDatasetArtifact.isUndefined() and
+                     self.affectedModelCandidate.isUndefined() and
+                     self.affectedFeatures.isEmpty())
+        message : "A revision decision should identify at least one affected element."
+    }
+
+    constraint RequiresRetrainingShouldAffectModel {
+        check : not self.requiresRetraining or not self.affectedModelCandidate.isUndefined()
+        message : "A RevisionDecision requiring retraining should identify an affected ModelCandidate."
+    }
+
+    constraint RequiresDatasetUpdateShouldAffectDatasetOrFeatures {
+        check : not self.requiresDatasetUpdate
+             or not self.affectedDatasetArtifact.isUndefined()
+             or not self.affectedFeatures.isEmpty()
+        message : "A RevisionDecision requiring dataset update should identify an affected DatasetArtifact or affected Feature elements."
+    }
+}
+
+
+context review!RefinementIteration {
+
+    constraint PositiveIterationNumber {
+        check : self.number > 0
+        message : "RefinementIteration number must be positive."
+    }
+
+    constraint HasTriggeringDecision {
+        check : self.triggeredBy.size() > 0
+        message : "RefinementIteration must be triggered by at least one RevisionDecision."
+    }
+
+    constraint TriggeringDecisionsBelongToSameReviewModel {
+        check : self.owningReviewModel().isUndefined()
+             or self.triggeredBy.forAll(d | d.owningReviewModel() = self.owningReviewModel())
+        message : "All decisions triggering a RefinementIteration must belong to the same ReviewModel."
+    }
+}
+
+
+context review!Phase5Checkpoint {
+
+    constraint AcceptedPhase5MustHaveDecisions {
+        check : not self.isAccepted()
+             or self.decisions.size() > 0
+        message : "Phase5Checkpoint cannot be Accepted unless at least one RevisionDecision is recorded."
+    }
+
+    constraint NextIterationBelongsToSameReviewModel {
+        check : self.nextIteration.isUndefined()
+             or (not self.owningReviewModel().isUndefined() and self.owningReviewModel().iterations.includes(self.nextIteration))
+        message : "Phase5Checkpoint nextIteration must belong to the same ReviewModel."
+    }
+
+    constraint NextIterationMustBeTriggeredByCheckpointDecisions {
+        check : self.nextIteration.isUndefined()
+             or self.nextIteration.triggeredBy.exists(d | self.decisions.includes(d))
+        message : "A next iteration should be triggered by at least one decision recorded in the Phase5Checkpoint."
+    }
+}
+
+
+context review!StructuredReviewPrompt {
+
+    constraint HasTask {
+        check : not self.task.isUndefined()
+        message : "StructuredReviewPrompt must reference a PredictionTask."
+    }
+
+    constraint TaskMatchesOwningReviewModel {
+        check : self.owningReviewModel().isUndefined()
+             or self.task = self.owningReviewModel().predictionTask
+        message : "StructuredReviewPrompt must reference the PredictionTask of its containing ReviewModel."
+    }
+
+    constraint HasPromptText {
+        check : not self.promptText.isUndefined() and self.promptText.trim().size() > 0
+        message : "StructuredReviewPrompt must contain non-empty prompt text."
+    }
+
+    constraint HasFocusInstance {
+        check : not self.focusInstance.isUndefined()
+        message : "StructuredReviewPrompt must reference a focus instance."
+    }
+
+    constraint FocusInstanceBelongsToOwningReviewModel {
+        check : self.focusInstance.isUndefined()
+             or self.owningReviewModel().isUndefined()
+             or self.owningReviewModel().modelCandidates.exists(mc |
+                    mc.runs.exists(r | r.selectedInstances.includes(self.focusInstance))
+                )
+        message : "StructuredReviewPrompt focusInstance must belong to the same ReviewModel."
+    }
+
+    constraint CriteriaBelongToTask {
+        check : self.task.isUndefined()
+             or self.criteria.forAll(c | self.task.criteria.includes(c))
+        message : "All criteria referenced by a StructuredReviewPrompt must belong to its PredictionTask."
+    }
+
+    constraint ConstraintsRequireDatasetContext {
+        check : self.constraints.isEmpty() or not self.datasetContext.isUndefined()
+        message : "A StructuredReviewPrompt using feature constraints should reference a DatasetArtifact."
+    }
+
+    constraint ConstraintsBelongToDatasetContext {
+        check : self.datasetContext.isUndefined()
+             or self.constraints.forAll(c |
+                    self.datasetContext.features.exists(f | f.constraints.includes(c))
+                )
+        message : "All feature constraints referenced by a StructuredReviewPrompt must belong to its dataset context."
+    }
+
+    constraint GlobalContextMatchesFocusInstanceRun {
+        check : self.globalContext.isUndefined()
+             or (not self.focusInstance.isUndefined() and
+                 not self.focusInstance.owningRun().isUndefined() and
+                 self.focusInstance.owningRun().globalBehaviorSummary = self.globalContext)
+        message : "StructuredReviewPrompt global context must belong to the same ModelRun as its focus instance."
+    }
+
+    constraint SupportedDecisionBelongsToOwningReviewModel {
+        check : self.supportedDecision.isUndefined()
+             or (not self.owningReviewModel().isUndefined() and
+                 self.owningReviewModel().phase5Checkpoints.exists(p | p.decisions.includes(self.supportedDecision)))
+        message : "StructuredReviewPrompt supportedDecision must belong to the same ReviewModel."
+    }
+
+    constraint HasDecisionOrGlobalContext {
+        check : not self.supportedDecision.isUndefined()
+             or not self.globalContext.isUndefined()
+        message : "StructuredReviewPrompt must support a decision or provide global interpretive context."
+    }
+}

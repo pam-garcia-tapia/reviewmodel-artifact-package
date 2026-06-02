@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cr:ReviewModel xmi:version="1.0"
+    xmlns:xmi="http://www.omg.org/XMI"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:cr="http://models26/CollaborativeReview"
+    xmlns:cc="http://models26/CollaborativeReview/CollaborationCore"
+    xmlns:pfc="http://models26/CollaborativeReview/ProblemFormulationAndCriteria"
+    xmlns:dsd="http://models26/CollaborativeReview/DatasetSemanticsAndDocumentation"
+    xmlns:mdae="http://models26/CollaborativeReview/ModelDevelopmentAndAggregatedEvaluation"
+    xmlns:ili="http://models26/CollaborativeReview/InstanceLevelInterpretation"
+    xmlns:crr="http://models26/CollaborativeReview/CollaborativeRevisionAndRefinement"
+    xmlns:dsa="http://models26/CollaborativeReview/DerivedSupportArtifacts"
+    xsi:schemaLocation="
+        http://models26/CollaborativeReview ../model/review.ecore#/
+        http://models26/CollaborativeReview/CollaborationCore ../model/review.ecore#//CollaborationCore
+        http://models26/CollaborativeReview/ProblemFormulationAndCriteria ../model/review.ecore#//ProblemFormulationAndCriteria
+        http://models26/CollaborativeReview/DatasetSemanticsAndDocumentation ../model/review.ecore#//DatasetSemanticsAndDocumentation
+        http://models26/CollaborativeReview/ModelDevelopmentAndAggregatedEvaluation ../model/review.ecore#//ModelDevelopmentAndAggregatedEvaluation
+        http://models26/CollaborativeReview/InstanceLevelInterpretation ../model/review.ecore#//InstanceLevelInterpretation
+        http://models26/CollaborativeReview/CollaborativeRevisionAndRefinement ../model/review.ecore#//CollaborativeRevisionAndRefinement
+        http://models26/CollaborativeReview/DerivedSupportArtifacts ../model/review.ecore#//DerivedSupportArtifacts
+    "
+     caseId="RM-BIRD-INTERMEDIATE" title="Intermediate state of the gull morphology review" description="Semantically enriched review state including admissibility constraints, a baseline neural model, and placeholders for aggregated evaluation evidence.">
+  <roles name="DataScientistRole" kind="DataScientist" />
+  <roles name="DomainExpertRole" kind="DomainExpert" />
+  <predictionTask taskName="Camera-constrained gull genus classification" taskType="Classification" targetName="Genus">
+    <goal statement="Classify each gull observation as Larus or Chroicocephalus using morphology-related variables while respecting the camera-based observation constraint." />
+    <outputSpecification kind="Probability" description="Class probability for Larus versus Chroicocephalus, later convertible to a final label." />
+    <taskScope scopeStatement="Binary supervised classification under morphology-only review conditions derived from camera-based field observation." feasibilityNote="Only inputs that can be plausibly derived from camera imagery should be considered admissible for collaborative review and downstream use." />
+    <criteria name="F1-score" kind="PerformanceMetric" priority="1" rationale="The model should achieve acceptable predictive usefulness on held-out data." threshold="&gt;= 0.85" />
+    <criteria name="Camera-feasible inputs" kind="Feasibility" priority="1" rationale="Influential variables should remain derivable from image-based observation without manual measurement." />
+    <criteria name="Domain adequacy of reliance" kind="DomainAdequacy" priority="1" rationale="Strong predictive signals should remain interpretable in relation to morphology-based expert reasoning." />
+    <criteria name="Robustness on atypical specimens" kind="Robustness" priority="2" rationale="Errors should not concentrate on fragile or uncontrolled signals when morphology departs from typical profiles." />
+    <criteria name="Interpretive support for revision" kind="Interpretability" priority="2" rationale="The review should make it possible to justify revision decisions using structured explanation evidence." />
+    <phase1Checkpoint status="Accepted" notes="Task framing, target definition, and review criteria were aligned by the data-science and domain roles." approvedBy="//@roles.0 //@roles.1" />
+  </predictionTask>
+  <datasetArtifact name="AVONET_Gull_Morphology_CameraConstraint" version="v1-baseline-review">
+    <features name="Beak.Length_Culmen" dataType="numeric">
+      <semantics meaning="Total beak length (culmen): beak tip to the base of the skull." unit="mm" />
+      <constraints kind="ExpectedInfluence" statement="Expected to contribute through stable morphology-based differences between the two gull genera." severity="Medium" />
+      <decision kind="Included" justification="Morphology-based cue considered admissible under the camera constraint." />
+    <empiricalProfile xsi:type="dsd:NumericFeatureProfile" mean="57.1684" std="12.5032" distributionShape="ApproximatelyNormal" descriptiveStatistics="q25=46.6, q75=67.7" /></features>
+    <features name="Beak.Length_Nares" dataType="numeric">
+      <semantics meaning="Functional beak length: beak tip to the anterior edge of the nares." unit="mm" />
+      <constraints kind="ExpectedInfluence" statement="May contribute as an auxiliary beak-shape signal, but is not expected to dominate the decision." severity="Low" />
+      <decision kind="Included" justification="Feasible beak descriptor that can be interpreted from visible morphology." />
+    <empiricalProfile xsi:type="dsd:NumericFeatureProfile" mean="21.4508" std="4.00859" distributionShape="ApproximatelyNormal" descriptiveStatistics="q25=17.7, q75=24.5" /></features>
+    <features name="Beak.Width" dataType="numeric">
+      <semantics meaning="Maximum beak width at the base." unit="mm" />
+      <constraints kind="ExpectedInfluence" statement="Expected to contribute through stable morphology-based differences between the two gull genera." severity="Medium" />
+      <decision kind="Included" justification="Admissible structural cue with clear morphological interpretation." />
+    <empiricalProfile xsi:type="dsd:NumericFeatureProfile" mean="7.08421" std="2.03951" distributionShape="ApproximatelyNormal" descriptiveStatistics="q25=5.4, q75=8.7" /></features>
+    <features name="Beak.Depth" dataType="numeric">
+      <semantics meaning="Beak depth at the base (beak robustness)." unit="mm" />
+      <constraints kind="ExpectedInfluence" statement="Expected to contribute through stable morphology-based differences between the two gull genera." severity="Medium" />
+      <decision kind="Included" justification="Domain-relevant cue expected to remain interpretable under the camera constraint." />
+      <empiricalProfile xsi:type="dsd:NumericFeatureProfile" mean="14.7026" std="5.13444" distributionShape="ApproximatelyNormal" descriptiveStatistics="q25=10, q75=18.1" /></features>
+    <features name="Tarsus.Length" dataType="numeric">
+      <semantics meaning="Tarsus length (distal segment of the leg)." unit="mm" />
+      <constraints kind="ExpectedInfluence" statement="Expected to contribute through stable morphology-based differences between the two gull genera." severity="Medium" />
+      <decision kind="Included" justification="Considered admissible from imagery and meaningful for morphology-based comparison." />
+      <empiricalProfile xsi:type="dsd:NumericFeatureProfile" mean="56.3466" std="10.7457" distributionShape="ApproximatelyNormal" descriptiveStatistics="q25=49, q75=64.5" /></features>
+    <features name="Wing.Length" dataType="numeric">
+      <semantics meaning="Wing length: carpal joint to wing tip (wing not flattened)." unit="mm" notes="Apparent wing length may be affected by feather condition and molt stage when only camera imagery is available." />
+      <constraints kind="ExpectedInfluence" statement="Wing-related morphology may help discriminate classes under controlled conditions." severity="Medium" />
+      <constraints kind="FeasibilityConstraint" statement="Interpretation from imagery should remain cautious because apparent wing length can be distorted by feather condition and molt stage." severity="High" />
+      <decision kind="Included" justification="Retained with caution because interpretation from footage may be distorted by feather condition and molt stage." />
+      <empiricalProfile xsi:type="dsd:NumericFeatureProfile" mean="372.425" std="62.9102" distributionShape="ApproximatelyNormal" descriptiveStatistics="q25=314, q75=422" /></features>
+    <features name="Kipps.Distance" dataType="numeric">
+      <semantics meaning="Kipp's distance: wing tip to the first secondary feather." unit="mm" />
+      <constraints kind="ExpectedInfluence" statement="Wing-shape information may be informative when measurable with sufficient visual quality." severity="Low" />
+      <constraints kind="FeasibilityConstraint" statement="Precise estimation from footage can be unstable and should not dominate the decision." severity="Medium" />
+      <decision kind="Included" justification="Admissible with caution because precise measurement from footage may be noisy." />
+      <empiricalProfile xsi:type="dsd:NumericFeatureProfile" mean="204.097" std="32.9335" distributionShape="ApproximatelyNormal" descriptiveStatistics="q25=175, q75=232" /></features>
+    <features name="Hand-wing.Index" dataType="numeric">
+      <semantics meaning="Hand-wing index (HWI): 1=more pointed and efficient wings, 0=more rounded wings." notes="High utility in the baseline model would be questionable because the measure is not directly obtainable from footage." />
+      <constraints kind="FeasibilityConstraint" statement="This measure requires manual measurement and is not directly derivable from camera imagery." severity="High" />
+      <constraints kind="ForbiddenInfluence" statement="A camera-constrained deployment should not rely on Hand-wing.Index as a direct decision signal." severity="High" />
+      <decision kind="Included" justification="Still present in the reviewed baseline model, but explicitly flagged as incompatible with the camera constraint because it requires manual measurement." />
+      <empiricalProfile xsi:type="dsd:NumericFeatureProfile" mean="55.0259" std="3.33393" distributionShape="ApproximatelyNormal" descriptiveStatistics="q25=53.7, q75=57.2" /></features>
+    <features name="Tail.Length" dataType="numeric">
+      <semantics meaning="Tail length: base to tip." unit="mm" />
+      <constraints kind="ExpectedInfluence" statement="Expected to contribute through stable morphology-based differences between the two gull genera." severity="Medium" />
+      <decision kind="Included" justification="Admissible morphology cue, though not central to the current review." />
+    <empiricalProfile xsi:type="dsd:NumericFeatureProfile" mean="141.457" std="26.9133" distributionShape="ApproximatelyNormal" descriptiveStatistics="q25=122, q75=159" /></features>
+    <features name="Age" dataType="binary">
+      <semantics meaning="Age: 0=adult, 1=juvenile." />
+      <constraints kind="FeasibilityConstraint" statement="This variable lies outside the intended morphology-only camera-constrained deployment setting." severity="High" />
+      <constraints kind="ForbiddenInfluence" statement="This variable should not drive the reviewed decision under the intended deployment assumptions." severity="High" />
+      <decision kind="Excluded" justification="Not treated as an admissible deployment input in the intended setting." />
+    </features>
+    <features name="Sex_F" dataType="binary">
+      <semantics meaning="Female sex (one-hot): 1=female, 0=not female." />
+      <constraints kind="FeasibilityConstraint" statement="This variable lies outside the intended morphology-only camera-constrained deployment setting." severity="High" />
+      <constraints kind="ForbiddenInfluence" statement="This variable should not drive the reviewed decision under the intended deployment assumptions." severity="High" />
+      <decision kind="Excluded" justification="Not considered an admissible deployment input under the current review scope." />
+    </features>
+    <features name="Sex_M" dataType="binary">
+      <semantics meaning="Male sex (one-hot): 1=male, 0=not male." />
+      <constraints kind="FeasibilityConstraint" statement="This variable lies outside the intended morphology-only camera-constrained deployment setting." severity="High" />
+      <constraints kind="ForbiddenInfluence" statement="This variable should not drive the reviewed decision under the intended deployment assumptions." severity="High" />
+      <decision kind="Excluded" justification="Not considered an admissible deployment input under the current review scope." />
+    </features>
+    <features name="Sex_U" dataType="binary">
+      <semantics meaning="Unknown sex (one-hot): 1=unknown, 0=not unknown." />
+      <constraints kind="FeasibilityConstraint" statement="This variable lies outside the intended morphology-only camera-constrained deployment setting." severity="High" />
+      <constraints kind="ForbiddenInfluence" statement="This variable should not drive the reviewed decision under the intended deployment assumptions." severity="High" />
+      <decision kind="Excluded" justification="Not considered an admissible deployment input under the current review scope." />
+    </features>
+    <targetClasses name="Chroicocephalus" meaning="Smaller gull genus under the current binary review setting." validated="true" />
+    <targetClasses name="Larus" meaning="Larger gull genus under the current binary review setting." validated="true" />
+    <phase2Checkpoint status="Accepted" notes="Dataset semantics and camera-feasibility constraints were documented sufficiently to support aggregated review." approvedBy="//@roles.0 //@roles.1" />
+  </datasetArtifact>
+  <modelCandidates name="NN_Gull_Morphology_Baseline" modelFamily="NeuralNetwork" version="v1" status="Selected" task="//@predictionTask" selectedRun="//@modelCandidates.0/@runs.0">
+    <runs runId="baseline_run_v1" evaluationProtocol="Holdout" splitDescription="Held-out classification evaluation with 58 instances imported from the baseline execution bundle." notes="Baseline neural run populated from the v1 execution bundle. This state intentionally records aggregated performance and global explanation evidence only, without yet importing selected instances or interpretation records." assessedAgainst="//@predictionTask/@criteria.0 //@predictionTask/@criteria.1 //@predictionTask/@criteria.2 //@predictionTask/@criteria.3 //@predictionTask/@criteria.4">
+      <metrics name="F1-score" value="0.911432564112" higherIsBetter="true" />
+      <metrics name="Precision" value="0.915156375301" higherIsBetter="true" />
+      <metrics name="Recall" value="0.913793103448" higherIsBetter="true" />
+      <globalBehaviorSummary technique="SHAP" featureInfluenceSummary="The imported baseline SHAP summary indicates strongest average influence from Wing.Length (0.211), Beak.Length_Culmen (0.094), Tarsus.Length (0.091), Beak.Depth (0.086), Kipps.Distance (0.074), and Hand-wing.Index (0.048)." predictionTendencySummary="The baseline neural model is supported by held-out classification evidence (precision=0.915, recall=0.914, F1=0.911). At this stage, the review treats these aggregated results as informative but insufficient on their own until the most influential signals are checked against the camera constraint." notes="Global SHAP evidence imported from the baseline execution bundle." />
+      <phase4Checkpoint status="Pending" notes="Instance-level review remains intentionally absent in the intermediate state." />
+    </runs>
+    <phase3Checkpoint status="Accepted" notes="Aggregated metrics and global explanation evidence were imported from the baseline execution bundle." approvedBy="//@roles.0 //@roles.1" />
+  </modelCandidates>
+</cr:ReviewModel>

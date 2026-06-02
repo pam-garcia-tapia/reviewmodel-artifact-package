@@ -1,0 +1,402 @@
+@namespace(uri="http://models26/CollaborativeReview", prefix="cr")
+package CollaborativeReview;
+
+class ReviewModel {
+	attr String[1] caseId;
+	attr String[0..1] title;
+	attr String[0..1] description;
+
+	val CollaborationCore.Role[*] roles;
+	val ProblemFormulationAndCriteria.PredictionTask[1] predictionTask;
+	val DatasetSemanticsAndDocumentation.DatasetArtifact[0..1] datasetArtifact;
+	val ModelDevelopmentAndAggregatedEvaluation.ModelCandidate[*] modelCandidates;
+	val CollaborativeRevisionAndRefinement.Phase5Checkpoint[*] phase5Checkpoints;
+	val CollaborativeRevisionAndRefinement.RefinementIteration[*] iterations;
+	val DerivedSupportArtifacts.StructuredReviewPrompt[*] derivedArtifacts;
+}
+
+@namespace(uri="http://models26/CollaborativeReview/CollaborationCore", prefix="cc")
+package CollaborationCore {
+	enum RoleKind {
+		DataScientist = 0;
+		DomainExpert = 1;
+	}
+
+	enum CheckpointStatus {
+		Pending = 0;
+		Accepted = 1;
+		Rejected = 2;
+	}
+
+	class Role {
+		attr String[1] name;
+		attr RoleKind[1] kind;
+	}
+
+	abstract class Checkpoint {
+		attr CheckpointStatus[1] status;
+		attr String[0..1] notes;
+
+		ref Role[*] approvedBy;
+	}
+}
+
+@namespace(uri="http://models26/CollaborativeReview/ProblemFormulationAndCriteria", prefix="pfc")
+package ProblemFormulationAndCriteria {
+	enum TaskType {
+		Classification = 0;
+		Regression = 1;
+		Other = 2;
+	}
+
+	enum OutputKind {
+		Label = 0;
+		Probability = 1;
+		ContinuousValue = 2;
+		Other = 3;
+	}
+
+	enum CriterionKind {
+		PerformanceMetric = 0;
+		DomainAdequacy = 1;
+		Feasibility = 2;
+		Robustness = 3;
+		Interpretability = 4;
+		Other = 5;
+	}
+
+	class PredictionGoal {
+		attr String[1] statement;
+	}
+
+	class OutputSpecification {
+		attr OutputKind[1] kind;
+		attr String[0..1] description;
+	}
+
+	class TaskScope {
+		attr String[1] scopeStatement;
+		attr String[0..1] feasibilityNote;
+	}
+
+	class EvaluationCriterion {
+		attr String[1] name;
+		attr CriterionKind[1] kind;
+		attr String[0..1] threshold;
+		attr int[1] priority;
+		attr String[0..1] rationale;
+	}
+
+	class Phase1Checkpoint extends CollaborationCore.Checkpoint {
+	}
+
+	class PredictionTask {
+		attr String[1] taskName;
+		attr TaskType[1] taskType;
+		attr String[1] targetName;
+
+		val PredictionGoal[1] goal;
+		val OutputSpecification[1] outputSpecification;
+		val TaskScope[1] taskScope;
+		val EvaluationCriterion[1..*] criteria;
+		val Phase1Checkpoint[1] phase1Checkpoint;
+	}
+}
+
+@namespace(uri="http://models26/CollaborativeReview/DatasetSemanticsAndDocumentation", prefix="dsd")
+package DatasetSemanticsAndDocumentation {
+	enum ConstraintKind {
+		DomainConstraint = 0;
+		FeasibilityConstraint = 1;
+		ExpectedInfluence = 2;
+		ForbiddenInfluence = 3;
+		AdmissibleValue = 4;
+		Other = 5;
+	}
+
+	enum SeverityKind {
+		Low = 0;
+		Medium = 1;
+		High = 2;
+	}
+
+	enum DecisionKind {
+		Included = 0;
+		Excluded = 1;
+	}
+
+	enum DistributionShape {
+		ApproximatelyNormal = 0;
+		RightSkewed = 1;
+		LeftSkewed = 2;
+		Multimodal = 3;
+		UniformLike = 4;
+		Sparse = 5;
+		Unknown = 6;
+	}
+
+	class Phase2Checkpoint extends CollaborationCore.Checkpoint {
+	}
+
+	class FeatureSemantics {
+		attr String[1] meaning;
+		attr String[0..1] unit;
+		attr String[0..1] expectedValueRange;
+		attr String[0..1] notes;
+	}
+
+	class FeatureConstraint {
+		attr ConstraintKind[1] kind;
+		attr String[1] statement;
+		attr SeverityKind[1] severity;
+	}
+
+	class FeatureDecision {
+		attr DecisionKind[1] kind;
+		attr String[0..1] justification;
+	}
+
+	class EmpiricalFeatureProfile {
+		attr String[0..1] plausibilityNotes;
+	}
+
+	class NumericFeatureProfile extends EmpiricalFeatureProfile {
+		attr double[0..1] minValue;
+		attr double[0..1] maxValue;
+		attr double[0..1] mean;
+		attr double[0..1] std;
+		attr DistributionShape[0..1] distributionShape;
+		attr String[0..1] descriptiveStatistics;
+	}
+
+	class CategoryObservation {
+		attr String[1] label;
+		attr String[0..1] description;
+		attr double[0..1] frequency;
+		attr int[0..1] count;
+	}
+
+	class CategoricalFeatureProfile extends EmpiricalFeatureProfile {
+		attr int[0..1] cardinality;
+
+		val CategoryObservation[1..*] observedCategories;
+	}
+
+	class Feature {
+		attr String[1] name;
+		attr String[1] dataType;
+
+		val FeatureSemantics[1] semantics;
+		val FeatureConstraint[*] constraints;
+		val FeatureDecision[1] decision;
+		val EmpiricalFeatureProfile[0..1] empiricalProfile;
+	}
+
+	class TargetClass {
+		attr String[1] name;
+		attr String[1] meaning;
+		attr boolean[1] validated;
+	}
+
+	class DatasetArtifact {
+		attr String[1] name;
+		attr String[0..1] version;
+
+		val Feature[1..*] features;
+		val TargetClass[*] targetClasses;
+		val Phase2Checkpoint[1] phase2Checkpoint;
+	}
+}
+
+@namespace(uri="http://models26/CollaborativeReview/ModelDevelopmentAndAggregatedEvaluation", prefix="mdae")
+package ModelDevelopmentAndAggregatedEvaluation {
+	enum ModelFamily {
+		RandomForest = 0;
+		XGBoost = 1;
+		SVM = 2;
+		LogisticRegression = 3;
+		NeuralNetwork = 4;
+		Other = 5;
+	}
+
+	enum ModelStatus {
+		Draft = 0;
+		Trained = 1;
+		Evaluated = 2;
+		Selected = 3;
+		Rejected = 4;
+	}
+
+	enum EvaluationProtocolKind {
+		Holdout = 0;
+		CrossValidation = 1;
+		RepeatedHoldout = 2;
+		Other = 3;
+	}
+
+	class AggregatedMetric {
+		attr String[1] name;
+		attr double[1] value;
+		attr boolean[1] higherIsBetter;
+	}
+
+	class GlobalBehaviorSummary {
+		attr InstanceLevelInterpretation.ExplanationTechniqueKind[0..1] technique;
+		attr String[0..1] featureInfluenceSummary;
+		attr String[0..1] predictionTendencySummary;
+		attr String[0..1] notes;
+	}
+
+	class Phase3Checkpoint extends CollaborationCore.Checkpoint {
+	}
+
+	class ModelRun {
+		attr String[1] runId;
+		attr EvaluationProtocolKind[1] evaluationProtocol;
+		attr String[0..1] splitDescription;
+		attr String[0..1] notes;
+
+		val AggregatedMetric[1..*] metrics;
+		val GlobalBehaviorSummary[0..1] globalBehaviorSummary;
+		val InstanceLevelInterpretation.SelectedInstance[*] selectedInstances;
+		val InstanceLevelInterpretation.InterpretationRecord[*] interpretationRecords;
+		val InstanceLevelInterpretation.Phase4Checkpoint[1] phase4Checkpoint;
+
+		ref ProblemFormulationAndCriteria.EvaluationCriterion[1..*] assessedAgainst;
+	}
+
+	class ModelCandidate {
+		attr String[1] name;
+		attr ModelFamily[1] modelFamily;
+		attr String[0..1] version;
+		attr ModelStatus[1] status;
+
+		ref ProblemFormulationAndCriteria.PredictionTask[1] task;
+
+		val ModelRun[1..*] runs;
+		val Phase3Checkpoint[1] phase3Checkpoint;
+
+		ref ModelRun[0..1] selectedRun;
+	}
+}
+
+@namespace(uri="http://models26/CollaborativeReview/InstanceLevelInterpretation", prefix="ili")
+package InstanceLevelInterpretation {
+	enum ExplanationTechniqueKind {
+		LIME = 0;
+		SHAP = 1;
+		Other = 2;
+	}
+
+	enum SelectionKind {
+		ExpectedOutcome = 0;
+		UnexpectedOrSuboptimal = 1;
+		TypicalCase = 2;
+		AnomalousCase = 3;
+		DistributionShift = 4;
+		ErrorCase = 5;
+		Other = 6;
+	}
+
+	enum InterpretationIssueKind {
+		SemanticMisalignment = 0;
+		FeasibilityConflict = 1;
+		UnexpectedDependency = 2;
+		SystematicErrorPattern = 3;
+		Other = 4;
+	}
+
+	class ExplanationRecord {
+		attr ExplanationTechniqueKind[1] technique;
+		attr String[1] prediction;
+		attr String[1] groundTruth;
+		attr String[1] featureValues;
+		attr String[1] localExplanation;
+	}
+
+	class SelectedInstance {
+		attr String[1] instanceId;
+		attr SelectionKind[1] selectionKind;
+		attr String[0..1] selectionNotes;
+
+		val ExplanationRecord[1] explanationRecord;
+	}
+
+	class InterpretationIssue {
+		attr InterpretationIssueKind[1] kind;
+		attr String[1] statement;
+	}
+
+	class InterpretationRecord {
+		attr String[1] dsNarrative;
+		attr String[1] deNarrative;
+		attr boolean[1] coherent;
+		attr boolean[1] actionable;
+
+		ref ExplanationRecord[1] explanationRecord;
+		ref DatasetSemanticsAndDocumentation.DatasetArtifact[1] datasetArtifact;
+		ref ModelDevelopmentAndAggregatedEvaluation.GlobalBehaviorSummary[0..1] globalBehaviorSummary;
+
+		val InterpretationIssue[*] findings;
+	}
+
+	class Phase4Checkpoint extends CollaborationCore.Checkpoint {
+	}
+}
+
+@namespace(uri="http://models26/CollaborativeReview/CollaborativeRevisionAndRefinement", prefix="crr")
+package CollaborativeRevisionAndRefinement {
+	enum RevisionKind {
+		AdjustVariableSelection = 0;
+		TransformVariable = 1;
+		RefineProblemFormulation = 2;
+		RefineTargetDefinition = 3;
+		ModifyModelingProcess = 4;
+		NoChange = 5;
+	}
+
+	class RevisionDecision {
+		attr RevisionKind[1] kind;
+		attr String[1] rationale;
+		attr boolean[1] requiresDatasetUpdate;
+		attr boolean[1] requiresRetraining;
+
+		ref InstanceLevelInterpretation.InterpretationRecord[1..*] basedOn;
+		ref ModelDevelopmentAndAggregatedEvaluation.AggregatedMetric[*] supportedByMetrics;
+		ref DatasetSemanticsAndDocumentation.FeatureConstraint[*] constrainedBy;
+		ref CollaborationCore.Role[*] agreedBy;
+
+		ref DatasetSemanticsAndDocumentation.Feature[*] affectedFeatures;
+		ref ProblemFormulationAndCriteria.PredictionTask[0..1] affectedTask;
+		ref DatasetSemanticsAndDocumentation.DatasetArtifact[0..1] affectedDatasetArtifact;
+		ref ModelDevelopmentAndAggregatedEvaluation.ModelCandidate[0..1] affectedModelCandidate;
+	}
+
+	class RefinementIteration {
+		attr int[1] number;
+		attr String[0..1] trigger;
+		attr String[0..1] notes;
+
+		ref RevisionDecision[1..*] triggeredBy;
+	}
+
+	class Phase5Checkpoint extends CollaborationCore.Checkpoint {
+		val RevisionDecision[*] decisions;
+		ref RefinementIteration[0..1] nextIteration;
+	}
+}
+
+@namespace(uri="http://models26/CollaborativeReview/DerivedSupportArtifacts", prefix="dsa")
+package DerivedSupportArtifacts {
+	class StructuredReviewPrompt {
+		attr String[1] promptText;
+
+		ref ProblemFormulationAndCriteria.PredictionTask[1] task;
+		ref DatasetSemanticsAndDocumentation.DatasetArtifact[0..1] datasetContext;
+		ref ProblemFormulationAndCriteria.EvaluationCriterion[*] criteria;
+		ref DatasetSemanticsAndDocumentation.FeatureConstraint[*] constraints;
+		ref ModelDevelopmentAndAggregatedEvaluation.GlobalBehaviorSummary[0..1] globalContext;
+		ref InstanceLevelInterpretation.SelectedInstance[1] focusInstance;
+		ref CollaborativeRevisionAndRefinement.RevisionDecision[0..1] supportedDecision;
+	}
+}

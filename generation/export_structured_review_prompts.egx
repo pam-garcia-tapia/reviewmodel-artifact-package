@@ -1,0 +1,13 @@
+rule StructuredPrompt2Text
+  transform p : review!StructuredReviewPrompt {
+
+  template : "export_structured_review_prompts.egl"
+
+  parameters : Map {
+    "self" = p
+  }
+
+  target : "generated-prompts/" +
+    p.eContainer().caseId + "_" +
+    p.focusInstance.instanceId + "_structured_review_prompt.txt"
+}

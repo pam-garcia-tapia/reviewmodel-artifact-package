@@ -1,0 +1,54 @@
+{
+  "created_at_utc": "2026-03-28T07:24:25.884053+00:00",
+  "model": "gpt-5-mini",
+  "execution_mode": "direct_https_fallback",
+  "prompts_dir": "C:\\Users\\Paula\\Desktop\\Papers\\ICWE_2026\\backend\\app\\storage\\exports\\generated-prompts",
+  "responses_dir": "C:\\Users\\Paula\\Desktop\\Papers\\ICWE_2026\\backend\\app\\storage\\exports\\generated-responses",
+  "overwrite": false,
+  "items": [
+    {
+      "prompt_file": "RM-BIRD-REFINED_21_structured_review_prompt.txt",
+      "response_file": "RM-BIRD-REFINED_21_structured_review_prompt_response.txt",
+      "status": "generated",
+      "characters": 1236,
+      "usage": {
+        "prompt_tokens": 3747,
+        "completion_tokens": 880,
+        "total_tokens": 4627
+      }
+    },
+    {
+      "prompt_file": "RM-BIRD-REFINED_33_structured_review_prompt.txt",
+      "response_file": "RM-BIRD-REFINED_33_structured_review_prompt_response.txt",
+      "status": "generated",
+      "characters": 1279,
+      "usage": {
+        "prompt_tokens": 5797,
+        "completion_tokens": 1951,
+        "total_tokens": 7748
+      }
+    },
+    {
+      "prompt_file": "RM-BIRD-REFINED_50_structured_review_prompt.txt",
+      "response_file": "RM-BIRD-REFINED_50_structured_review_prompt_response.txt",
+      "status": "generated",
+      "characters": 1094,
+      "usage": {
+        "prompt_tokens": 3777,
+        "completion_tokens": 870,
+        "total_tokens": 4647
+      }
+    },
+    {
+      "prompt_file": "RM-BIRD-REFINED_54_structured_review_prompt.txt",
+      "response_file": "RM-BIRD-REFINED_54_structured_review_prompt_response.txt",
+      "status": "generated",
+      "characters": 1255,
+      "usage": {
+        "prompt_tokens": 5823,
+        "completion_tokens": 1169,
+        "total_tokens": 6992
+      }
+    }
+  ]
+}
